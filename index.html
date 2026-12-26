@@ -10,8 +10,10 @@
 <body>
   <section id="title-screen" class="screen">
     <h1>バクハツ砦</h1>
+    <canvas id="title-art" data-w="360" data-h="216" aria-hidden="true"></canvas>
     <p>台座をタップして砲台を建て、モンスターの群れを吹き飛ばそう。</p>
     <button type="button" class="primary" data-testid="start">はじめる</button>
+    <button type="button" class="calm-toggle" data-testid="title-calm"></button>
   </section>
 
   <section id="run-screen" class="screen" hidden>
@@ -26,11 +28,29 @@
     </div>
   </section>
 
-  <section id="result-screen" class="screen" hidden>
-    <h2 data-testid="result-title"></h2>
-    <p>倒した数 <b data-testid="result-killed"></b></p>
-    <p>進んだウェーブ <b data-testid="result-wave"></b></p>
-    <button type="button" class="primary pinned" data-testid="retry">もう一度</button>
+  <section id="base-screen" class="screen" hidden>
+    <div class="base-body">
+      <div id="result-panel">
+        <canvas id="result-art" data-w="72" data-h="68" aria-hidden="true"></canvas>
+        <h2 data-testid="result-title"></h2>
+        <p><span>倒した数 <b data-testid="result-killed"></b></span><span>進んだウェーブ <b data-testid="result-wave"></b></span><span>手に入ったコア <b data-testid="result-cores"></b></span></p>
+      </div>
+      <div class="cores-row">
+        <h3>スキルツリー</h3>
+        <span>コア <b data-testid="cores"></b></span>
+        <button type="button" class="calm-toggle" data-testid="base-calm"></button>
+      </div>
+      <div class="tree-scroll" data-testid="tree">
+        <div id="research-list" role="group" aria-label="スキルツリー">
+          <svg id="research-lines" preserveAspectRatio="none" aria-hidden="true"></svg>
+        </div>
+      </div>
+      <div class="stages">
+        <div id="stage-list" role="group" aria-label="ステージ"></div>
+        <p data-testid="stage-name"></p>
+      </div>
+    </div>
+    <button type="button" id="sortie" class="primary" data-testid="sortie"></button>
   </section>
 </body>
 </html>

@@ -1,4 +1,4 @@
-import { FIELD, FORT, PADS } from '../sim/data.js';
+import { FIELD, FORT, STAGES } from '../sim/data.js';
 import { padAction } from '../sim/run.js';
 import {
   drawFxAir, drawFxGround, drawFxScreen, drawFxShadows, drawJoltedFort, drawMonsterShadows, drawMonsters, drawPad,
@@ -11,21 +11,21 @@ const MAX_PIXEL_RATIO = 2;
 export function createRenderer(canvas, sprites) {
   const ctx = canvas.getContext('2d');
   // padAction はオブジェクトを作るので、値段が変わりうるときだけ呼ぶ。最大の段は 0
-  const costs = new Int16Array(PADS.length);
+  const costs = new Int16Array(Math.max(...STAGES.map((stage) => stage.pads.length)));
   let pricedRun = null;
   let pricedLevels = -1;
 
   function updateCosts(run) {
     let levels = 0;
-    for (let pad = 0; pad < PADS.length; pad++) levels += run.towers[pad]?.level ?? 0;
+    for (let pad = 0; pad < run.stage.pads.length; pad++) levels += run.towers[pad]?.level ?? 0;
     if (run === pricedRun && levels === pricedLevels) return;
     pricedRun = run;
     pricedLevels = levels;
-    for (let pad = 0; pad < PADS.length; pad++) costs[pad] = padAction(run, pad)?.cost ?? 0;
+    for (let pad = 0; pad < run.stage.pads.length; pad++) costs[pad] = padAction(run, pad)?.cost ?? 0;
   }
 
   function drawEmptyPads(fx, run, spotPad) {
-    for (let pad = 0; pad < PADS.length; pad++) {
+    for (let pad = 0; pad < run.stage.pads.length; pad++) {
       if (run.towers[pad]) continue;
       const lit = (spotPad < 0 || pad === spotPad) && run.coins >= costs[pad];
       drawPad(ctx, fx, pad, costs[pad], lit);
@@ -33,7 +33,7 @@ export function createRenderer(canvas, sprites) {
   }
 
   function drawTowers(fx, run) {
-    for (let pad = 0; pad < PADS.length; pad++) {
+    for (let pad = 0; pad < run.stage.pads.length; pad++) {
       const tower = run.towers[pad];
       if (tower) drawTower(ctx, fx, pad, tower.level, tower.angle, costs[pad], run.coins >= costs[pad]);
     }

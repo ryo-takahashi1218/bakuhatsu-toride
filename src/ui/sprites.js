@@ -583,7 +583,7 @@ function drawBush(ctx, random) {
   }
 }
 
-function createBackground(scale, field, path, pads) {
+export function createStageBackground({ field, path, pads, scale = DEFAULT_SCALE }) {
   const random = createRandom(BACKGROUND_SEED);
   const canvas = document.createElement('canvas');
   canvas.width = Math.ceil(field.w * scale);
@@ -952,7 +952,7 @@ export function createSprites({ field, path, pads, scale = DEFAULT_SCALE }) {
   const turrets = levels.map((level) => makeSprite(scale, 25, 25, (ctx) => drawTurret(ctx, level)));
   const bases = levels.map((level) => makeSprite(scale, 30, 30, (ctx) => drawTowerBase(ctx, level)));
   return {
-    background: createBackground(scale, field, path, pads),
+    background: createStageBackground({ field, path, pads, scale }),
     monsters: createMonsterSprites(scale),
     shadow: glowSprite(scale, 16, [[0, 'rgba(6,6,18,0.6)'], [0.65, 'rgba(6,6,18,0.5)'], [1, 'rgba(6,6,18,0)']]),
     padReady: makeSprite(scale, 28, 28, (ctx) => drawEmptyPad(ctx, true)),

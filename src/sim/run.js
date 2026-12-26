@@ -4,9 +4,8 @@ import {
   FIELD,
   FORT,
   LIMITS,
+  MIN_CORES,
   MONSTERS,
-  PADS,
-  PATH,
   STAGES,
   TICKS_PER_SECOND,
   TOWERS,
@@ -14,10 +13,13 @@ import {
   WAVE_FIRST_SEC,
   WAVE_INTERVAL_SEC,
 } from './data.js';
+import { researchEffects } from './research.js';
 import { createRng } from './rng.js';
 
-const PATH_LENGTHS = PATH.slice(1).map((to, i) => Math.hypot(to.x - PATH[i].x, to.y - PATH[i].y));
-const PATH_LENGTH = PATH_LENGTHS.reduce((sum, length) => sum + length, 0);
+const ROUTES = STAGES.map(({ path }) => {
+  const lengths = path.slice(1).map((to, i) => Math.hypot(to.x - path[i].x, to.y - path[i].y));
+  return { path, lengths, total: lengths.reduce((sum, length) => sum + length, 0) };
+});
 // 縦横の両方の区間で横にずれて見えるように、x と y に同じ量を足す
 const LANE_SPREAD = 7;
 const FLY_SPAWN_MARGIN_X = 40;
@@ -29,18 +31,26 @@ const MISSILE_START_SPEED = 3;
 const MISSILE_ACCEL = 0.12;
 const MISSILE_MAX_SPEED = 6.5;
 const MISSILE_SPREAD_ANGLE = 0.7;
+const MISSILE_MAX_FAN = 2.1;
+const CHAIN_DELAY_TICKS = 6;
+// 誘爆の乱数を分けて、モンスターの出方が研究で変わらないようにする
+const CHAIN_SEED_SALT = 0x5bd1e995;
 // 旋回の効きを時間とともに 1 まで上げ、目標の周りを回り続けないようにする
 const MISSILE_TURN_START = 0.06;
 const MISSILE_TURN_GROWTH = 0.006;
 
-export function createRun(stageIndex, seed) {
+export function createRun(stageIndex, seed, research = {}) {
   const stage = STAGES[stageIndex];
+  const effects = researchEffects(research);
+  const hp = FORT.hp + effects.extraHp;
   return {
     tick: 0,
     stageIndex,
-    coins: stage.startCoins,
+    stage,
+    effects,
+    coins: stage.startCoins + effects.extraCoins,
     coinsEarned: 0,
-    fort: { hp: FORT.hp, maxHp: FORT.hp },
+    fort: { hp, maxHp: hp },
     wave: 0,
     waves: stage.waves.length,
     wavesStarted: 0,
@@ -53,7 +63,7 @@ export function createRun(stageIndex, seed) {
       staggered: false, charging: false, dashing: false,
       progress: 0, lane: 0, startX: 0, knockTicks: 0, knockStep: 0, cycleTick: 0,
     })),
-    towers: PADS.map(() => null),
+    towers: stage.pads.map(() => null),
     missiles: Array.from({ length: LIMITS.missiles }, () => ({
       alive: false, x: 0, y: 0, vx: 0, vy: 0,
       target: -1, targetId: 0, aimX: 0, aimY: 0, age: 0, level: 0,
@@ -65,6 +75,10 @@ export function createRun(stageIndex, seed) {
     events: [],
     targets: [],
     rng: createRng(seed),
+    chains: Array.from({ length: LIMITS.chains }, () => ({ x: 0, y: 0, tick: 0 })),
+    chainHead: 0,
+    chainCount: 0,
+    chainRng: createRng(seed ^ CHAIN_SEED_SALT),
   };
 }
 
@@ -79,13 +93,14 @@ export function step(run, input) {
   if (!run.ended) {
     fireTowers(run);
     moveMissiles(run);
+    explodeChains(run);
     spawnChildren(run);
   }
   return run.events;
 }
 
 export function padAction(run, padIndex) {
-  const pad = PADS[padIndex];
+  const pad = run.stage.pads[padIndex];
   if (!pad) return null;
   const { levels } = TOWERS[pad.tower];
   const tower = run.towers[padIndex];
@@ -98,7 +113,12 @@ export function padAction(run, padIndex) {
 
 export function resultOf(run) {
   const { stageIndex: stage, won, wave, waves, killed, coinsEarned, tick: ticks } = run;
-  return { stage, won, wave, waves, killed, coinsEarned, ticks };
+  return { stage, won, wave, waves, killed, coinsEarned, cores: coresOf(run), ticks };
+}
+
+function coresOf({ stage, killed, won }) {
+  const earned = Math.floor(killed * stage.coresPerKill) + (won ? stage.clearCores : 0);
+  return killed > 0 ? Math.max(MIN_CORES, earned) : earned;
 }
 
 // 空きが無ければ何もせず -1
@@ -111,8 +131,8 @@ export function spawnMonster(run, kind, progress = 0, fromSlot = -1) {
   m.id = run.nextMonsterId++;
   m.kind = kind;
   m.r = type.r;
-  m.hp = type.hp;
-  m.maxHp = type.hp;
+  m.hp = type.hp * run.stage.hpRate;
+  m.maxHp = m.hp;
   m.flying = Boolean(type.flying);
   m.progress = progress;
   m.lane = m.flying || type.boss ? 0 : (run.rng() * 2 - 1) * LANE_SPREAD;
@@ -122,7 +142,7 @@ export function spawnMonster(run, kind, progress = 0, fromSlot = -1) {
   m.staggered = false;
   m.charging = Boolean(type.chargeTicks);
   m.dashing = false;
-  place(m);
+  place(ROUTES[run.stageIndex], m);
   const event = { type: 'spawn', slot, kind, x: m.x, y: m.y };
   if (fromSlot >= 0) event.fromSlot = fromSlot;
   run.events.push(event);
@@ -130,13 +150,13 @@ export function spawnMonster(run, kind, progress = 0, fromSlot = -1) {
   return slot;
 }
 
-function routeLength(m) {
-  return m.flying ? Math.hypot(FORT.x - m.startX, FORT.y - FLY_SPAWN_Y) : PATH_LENGTH;
+function routeLength(route, m) {
+  return m.flying ? Math.hypot(FORT.x - m.startX, FORT.y - FLY_SPAWN_Y) : route.total;
 }
 
-function place(m) {
+function place(route, m) {
   if (m.flying) {
-    const length = routeLength(m);
+    const length = routeLength(route, m);
     m.dirX = (FORT.x - m.startX) / length;
     m.dirY = (FORT.y - FLY_SPAWN_Y) / length;
     m.x = m.startX + m.dirX * m.progress;
@@ -145,11 +165,12 @@ function place(m) {
   }
   let rest = m.progress;
   let i = 0;
-  while (i < PATH_LENGTHS.length - 1 && rest > PATH_LENGTHS[i]) rest -= PATH_LENGTHS[i++];
-  const from = PATH[i];
-  const to = PATH[i + 1];
-  m.dirX = (to.x - from.x) / PATH_LENGTHS[i];
-  m.dirY = (to.y - from.y) / PATH_LENGTHS[i];
+  const { path, lengths } = route;
+  while (i < lengths.length - 1 && rest > lengths[i]) rest -= lengths[i++];
+  const from = path[i];
+  const to = path[i + 1];
+  m.dirX = (to.x - from.x) / lengths[i];
+  m.dirY = (to.y - from.y) / lengths[i];
   m.x = from.x + m.dirX * rest + m.lane;
   m.y = from.y + m.dirY * rest + m.lane;
 }
@@ -163,7 +184,7 @@ function tap(run, padIndex) {
   }
   run.coins -= action.cost;
   if (action.type === 'build') {
-    run.towers[padIndex] = { type: PADS[padIndex].tower, level: 1, angle: -Math.PI / 2, cooldown: 0 };
+    run.towers[padIndex] = { type: run.stage.pads[padIndex].tower, level: 1, angle: -Math.PI / 2, cooldown: 0 };
     run.events.push({ type: 'build', pad: padIndex });
     return;
   }
@@ -182,7 +203,7 @@ function startWaveIfDue(run) {
   run.wavesStarted += 1;
   run.nextWaveTick = run.tick + WAVE_INTERVAL_SEC * TICKS_PER_SECOND;
   run.clearTicks = 0;
-  for (const { kind, count, gap, delay } of STAGES[run.stageIndex].waves[run.wave]) {
+  for (const { kind, count, gap, delay } of run.stage.waves[run.wave]) {
     run.spawners.push({ kind, left: count, gap: Math.round(gap * TICKS_PER_SECOND), nextTick: run.tick + Math.round(delay * TICKS_PER_SECOND) });
   }
   run.events.push({ type: 'wave', index: run.wave });
@@ -208,6 +229,7 @@ function spawnChildren(run) {
 }
 
 function moveMonsters(run) {
+  const route = ROUTES[run.stageIndex];
   for (let slot = 0; slot < run.monsters.length; slot++) {
     const m = run.monsters[slot];
     if (!m.alive) continue;
@@ -225,8 +247,8 @@ function moveMonsters(run) {
       }
       if (!m.charging) m.progress += type.speed / TICKS_PER_SECOND;
     }
-    place(m);
-    if (m.progress < routeLength(m)) continue;
+    place(route, m);
+    if (m.progress < routeLength(route, m)) continue;
     m.alive = false;
     const damage = type.leak === 'all' ? run.fort.hp : type.leak;
     run.fort.hp = Math.max(0, run.fort.hp - damage);
@@ -245,6 +267,7 @@ function end(run, won) {
 }
 
 function fireTowers(run) {
+  const route = ROUTES[run.stageIndex];
   for (let pad = 0; pad < run.towers.length; pad++) {
     const tower = run.towers[pad];
     if (!tower) continue;
@@ -252,8 +275,11 @@ function fireTowers(run) {
       tower.cooldown -= 1;
       continue;
     }
-    const { x, y } = PADS[pad];
-    const { range, tubes, interval } = TOWERS[tower.type].levels[tower.level - 1];
+    const { x, y } = run.stage.pads[pad];
+    const level = TOWERS[tower.type].levels[tower.level - 1];
+    const { range, interval } = level;
+    const tubes = level.tubes + run.effects.extraTubes;
+    const spread = Math.min(MISSILE_SPREAD_ANGLE, MISSILE_MAX_FAN / (tubes - 1));
     const targets = run.targets;
     targets.length = 0;
     for (let slot = 0; slot < run.monsters.length; slot++) {
@@ -261,7 +287,7 @@ function fireTowers(run) {
       if (m.alive && m.y >= AIM_MIN_Y && Math.hypot(m.x - x, m.y - y) <= range) targets.push(slot);
     }
     if (targets.length === 0) continue;
-    targets.sort((a, b) => remaining(run.monsters[a]) - remaining(run.monsters[b]));
+    targets.sort((a, b) => remaining(route, run.monsters[a]) - remaining(route, run.monsters[b]));
     for (let tube = 0; tube < tubes; tube++) {
       const missile = run.missiles.find((candidate) => !candidate.alive);
       if (!missile) break;
@@ -269,7 +295,7 @@ function fireTowers(run) {
       const slot = targets[tube % targets.length];
       const m = run.monsters[slot];
       const aim = Math.atan2(m.y - y, m.x - x);
-      const angle = aim + (tube - (tubes - 1) / 2) * MISSILE_SPREAD_ANGLE;
+      const angle = aim + (tube - (tubes - 1) / 2) * spread;
       if (tube === 0) tower.angle = aim;
       missile.alive = true;
       missile.x = x;
@@ -288,8 +314,8 @@ function fireTowers(run) {
   }
 }
 
-function remaining(m) {
-  return routeLength(m) - m.progress;
+function remaining(route, m) {
+  return routeLength(route, m) - m.progress;
 }
 
 function moveMissiles(run) {
@@ -322,9 +348,30 @@ function moveMissiles(run) {
   }
 }
 
+function queueChain(run, x, y) {
+  if (run.chainCount === LIMITS.chains) return;
+  const chain = run.chains[(run.chainHead + run.chainCount) % LIMITS.chains];
+  chain.x = x;
+  chain.y = y;
+  chain.tick = run.tick + CHAIN_DELAY_TICKS;
+  run.chainCount += 1;
+}
+
+// 待ち時間は一定なので、積んだ順に起きる
+function explodeChains(run) {
+  while (!run.ended && run.chainCount > 0 && run.chains[run.chainHead].tick <= run.tick) {
+    const { x, y } = run.chains[run.chainHead];
+    run.chainHead = (run.chainHead + 1) % LIMITS.chains;
+    run.chainCount -= 1;
+    explode(run, x, y, 1);
+  }
+}
+
 function explode(run, x, y, level) {
   const { levels } = TOWERS.missile;
-  const { damage, blast } = levels[level - 1];
+  const { blastScale, damageScale, chainChance } = run.effects;
+  const damage = levels[level - 1].damage * damageScale;
+  const blast = levels[level - 1].blast * blastScale;
   run.events.push({ type: 'explode', x, y, r: blast, power: blast / levels[0].blast });
   for (let slot = 0; slot < run.monsters.length; slot++) {
     const m = run.monsters[slot];
@@ -355,5 +402,6 @@ function explode(run, x, y, level) {
       end(run, true);
       return;
     }
+    if (chainChance > 0 && run.chainRng() < chainChance) queueChain(run, m.x, m.y);
   }
 }

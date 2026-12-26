@@ -13,15 +13,18 @@ const LOOK = { matter: 0, light: 1, fire: 2, spark: 3, ring: 4, top: 5 };
 const PASS_OF_LOOK = [PASS.matter, PASS.light, PASS.light, PASS.light, PASS.light, PASS.top];
 const GRAVITY = 0.17;
 
-const SHAKE_MAX = 6;
-const SHAKE_DECAY = 0.035;
+// 画面を揺らす幅（論理座標）と長さ。酔わないように小さく短くする
+export const SHAKE_MAX = 2;
+const SHAKE_FRAMES = 15;
+// 続けて着かれても揺れっぱなしにならない間隔
+const SHAKE_GAP = 45;
 const HIT_STOP_KILLS = 4;
 const HIT_STOP_FRAMES = 3;
-const FLASH_GAP = 20;
+const FLASH_GAP = 60;
 const DANGER_FRAMES = 6;
-const DANGER_ALPHA = 0.3;
-const WHITEOUT_FRAMES = 14;
-const WHITEOUT_ALPHA = 0.6;
+const DANGER_ALPHA = 0.18;
+const WHITEOUT_FRAMES = 8;
+const WHITEOUT_ALPHA = 0.25;
 
 const HURT_FRAMES = 14;
 const WHITE_FRAMES = 4;
@@ -105,7 +108,8 @@ export function createFx({ sprites, field, pads, slots, seed = 1, calm = false, 
     gleamLeft: new Int16Array(pads.length),
     refuseLeft: new Int16Array(pads.length),
     fortJolt: 0,
-    trauma: 0,
+    shakeLeft: 0,
+    sinceShake: SHAKE_GAP,
     shake: { x: 0, y: 0 },
     hitStop: 0,
     slowLeft: 0,
@@ -121,7 +125,7 @@ export function createFx({ sprites, field, pads, slots, seed = 1, calm = false, 
 export function setCalm(fx, calm) {
   fx.calm = calm;
   if (!calm) return;
-  fx.trauma = 0;
+  fx.shakeLeft = 0;
   fx.shake.x = 0;
   fx.shake.y = 0;
   fx.dangerLeft = 0;
@@ -247,8 +251,10 @@ function addSparkles(fx, x, y, count, reach) {
   }
 }
 
-function addTrauma(fx, amount) {
-  if (!fx.calm) fx.trauma = Math.min(1, fx.trauma + amount);
+function startShake(fx) {
+  if (fx.calm || fx.sinceShake < SHAKE_GAP) return;
+  fx.sinceShake = 0;
+  fx.shakeLeft = SHAKE_FRAMES;
 }
 
 function flashAllowed(fx) {
@@ -263,7 +269,6 @@ export function explode(fx, x, y, r, power) {
   const { effects } = fx.sprites;
   const more = Math.min(1.6, 0.85 + power * 0.15);
   fx.killsInBlast = 0;
-  addTrauma(fx, 0.36 + power * 0.1);
 
   addGlow(fx, effects.glowWarm, x, y, r * 2.5, 16, 0.75);
   addGlow(fx, effects.glowWhite, x, y, r * 1.2, 4, 1).fade = 0.5;
@@ -446,7 +451,7 @@ export function splitOut(fx, slot, monster, fromX, fromY) {
 
 export function breachFort(fx, x, y) {
   if (flashAllowed(fx)) fx.dangerLeft = DANGER_FRAMES;
-  addTrauma(fx, 0.55);
+  startShake(fx);
   fx.fortJolt = FORT_JOLT_FRAMES;
   for (let i = 0; i < 5; i++) addTumbling(fx, LOOK.matter, pick(fx, fx.sprites.effects.clods), x, y, 2, 4, 40, 0.8);
   for (let i = 0; i < 4; i++) addPuff(fx, fx.sprites.effects.dust, x + between(fx, -18, 18), y, 13, 34, 0.8, 0.7);
@@ -458,13 +463,16 @@ export function showBanner(fx, text, boss) {
   fx.banner.left = BANNER_FRAMES;
 }
 
+export function bossArrive(fx) {
+  startShake(fx);
+}
+
 export function dropTower(fx, pad) {
   fx.dropLeft[pad] = DROP_FRAMES;
 }
 
 function landTower(fx, pad) {
   const { x, y } = fx.pads[pad];
-  addTrauma(fx, 0.5);
   addRing(fx, x, y + 4, 14, 44, 14, 4);
   for (let i = 0; i < 12; i++) {
     const angle = (i / 12) * TAU;
@@ -511,7 +519,7 @@ function advanceBossFall(fx) {
   const { x, y } = boss;
   boss.active = false;
   explode(fx, x, y, BOSS_BLAST_RADIUS * 2.5, 5);
-  addTrauma(fx, 1);
+  startShake(fx);
   if (flashAllowed(fx)) fx.whiteoutLeft = WHITEOUT_FRAMES;
   addRing(fx, x, y, 20, BOSS_BLAST_RADIUS * 4.4, 30, 9);
   addSparks(fx, x, y, 34, 9, 1.5);
@@ -642,8 +650,9 @@ export function advanceFx(fx) {
   if (fx.whiteoutLeft > 0) fx.whiteoutLeft--;
   fx.sinceFlash++;
 
-  fx.trauma = Math.max(0, fx.trauma - SHAKE_DECAY);
-  const shake = SHAKE_MAX * fx.trauma * fx.trauma;
+  fx.sinceShake++;
+  if (fx.shakeLeft > 0) fx.shakeLeft--;
+  const shake = (SHAKE_MAX * fx.shakeLeft) / SHAKE_FRAMES;
   fx.shake.x = shake * Math.sin(fx.frame * 2.3);
   fx.shake.y = shake * Math.sin(fx.frame * 1.7 + 1.3);
 }

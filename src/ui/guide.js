@@ -1,10 +1,10 @@
-import { PADS } from '../sim/data.js';
 import { padAction } from '../sim/run.js';
-import { loadSave, writeSave } from './save.js';
 
 const BUILD_PAD = 0;
 const TEXT = { build: 'ここをタップして砲台を建てる', upgrade: '砲台をタップして強化' };
 const UPGRADE_SHOW_LIMIT_MS = 6000;
+// 早く強化すると砲台が足りずに早く負けるので、この数が建つまで勧めない
+const UPGRADE_GUIDE_TOWERS = 3;
 // 台座の中心から、台座の絵の上端と値段の札の下端まで（論理座標）
 const PAD_TOP = 24;
 const PAD_BOTTOM = 38;
@@ -15,28 +15,26 @@ const ARROW_INSET_PX = 16;
 
 const clamp = (value, min, max) => Math.max(min, Math.min(value, max));
 
-export function createGuide({ bubble, clientPoint, calm }) {
-  const save = loadSave();
+export function createGuide({ bubble, clientPoint, save, persist }) {
   const { guides } = save;
   let shown = null;
   let shownPad = -1;
+  let pads = null;
   let upgradeShownMs = 0;
   let upgradePad = -1;
   let upgradeReady = false;
   let checkedRun = null;
   let checkedCoins = -1;
 
-  bubble.classList.toggle('calm', calm);
-
   function finish(name) {
     if (guides[name]) return;
     guides[name] = true;
-    writeSave(save);
+    persist();
   }
 
   function place() {
     if (!shown) return;
-    const pad = PADS[shownPad];
+    const pad = pads[shownPad];
     const area = bubble.offsetParent.getBoundingClientRect();
     const top = clientPoint(pad.x, pad.y - PAD_TOP).y - area.top;
     const bottom = clientPoint(pad.x, pad.y + PAD_BOTTOM).y - area.top;
@@ -70,12 +68,14 @@ export function createGuide({ bubble, clientPoint, calm }) {
     if (run === checkedRun && run.coins === checkedCoins) return;
     checkedRun = run;
     checkedCoins = run.coins;
-    if (upgradePad < 0) upgradePad = PADS.findIndex((_, pad) => canUpgrade(run, pad));
+    if (run.towers.filter(Boolean).length < UPGRADE_GUIDE_TOWERS) return;
+    if (upgradePad < 0) upgradePad = run.stage.pads.findIndex((_, pad) => canUpgrade(run, pad));
     upgradeReady = upgradePad >= 0 && canUpgrade(run, upgradePad);
   }
 
   function refresh(run) {
     if (run.ended) return hide();
+    pads = run.stage.pads;
     if (!guides.build) return show('build', BUILD_PAD);
     if (guides.upgrade) return hide();
     checkUpgrade(run);
@@ -85,10 +85,12 @@ export function createGuide({ bubble, clientPoint, calm }) {
   return {
     start() {
       upgradePad = -1;
+      upgradeReady = false;
       checkedRun = null;
       hide();
     },
     hide,
+    setCalm: (calm) => bubble.classList.toggle('calm', calm),
     place,
     refresh,
     holding: () => !guides.build,

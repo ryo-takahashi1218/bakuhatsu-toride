@@ -1,6 +1,6 @@
-import { FORT, LIMITS, MONSTERS, PADS } from '../sim/data.js';
+import { FORT, LIMITS, MONSTERS } from '../sim/data.js';
 import {
-  blowAway, breachFort, dropCoins, dropTower, explode, fellBoss, flinch, forgetSlot, launch, refuseTap, showBanner,
+  blowAway, bossArrive, breachFort, dropCoins, dropTower, explode, fellBoss, flinch, forgetSlot, launch, refuseTap, showBanner,
   splitOut, upgradeTower,
 } from './fx.js';
 import { TURRET_LIFT } from './sprites.js';
@@ -25,7 +25,7 @@ export function showEvents(fx, run, events) {
       case 'launch': {
         // 出来事の angle は 1 本ごとに開いた向きなので、砲口には発射機の向きを使う
         const { angle } = run.towers[event.pad];
-        const { x, y } = PADS[event.pad];
+        const { x, y } = run.stage.pads[event.pad];
         launch(fx, event.pad, x + Math.cos(angle) * MUZZLE_REACH, y - TURRET_LIFT + Math.sin(angle) * MUZZLE_REACH, angle);
         break;
       }
@@ -58,6 +58,7 @@ export function showEvents(fx, run, events) {
         showBanner(fx, `ウェーブ ${event.index + 1}`, false);
         break;
       case 'boss':
+        bossArrive(fx);
         showBanner(fx, `ボス ${MONSTERS[run.monsters[event.slot].kind].name}`, true);
         break;
       case 'build':

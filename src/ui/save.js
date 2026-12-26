@@ -1,4 +1,27 @@
-const SAVE_KEY = 'monster-td-save-v1';
+import { STAGES } from '../sim/data.js';
+import { RESEARCH } from '../sim/research.js';
+
+export const SAVE_KEY = 'monster-td-save-v1';
+
+function countOf(value, max) {
+  return Number.isFinite(value) ? Math.max(0, Math.min(Math.floor(value), max)) : 0;
+}
+
+function researchOf(research) {
+  const levels = RESEARCH.map(({ id, costs }) => [id, countOf(research?.[id], costs.length)]);
+  return Object.fromEntries(levels.filter(([, level]) => level > 0));
+}
+
+export function normalizeSave(data) {
+  return {
+    guides: { build: data?.guides?.build === true, upgrade: data?.guides?.upgrade === true },
+    cores: countOf(data?.cores, Number.MAX_SAFE_INTEGER),
+    research: researchOf(data?.research),
+    cleared: countOf(data?.cleared, STAGES.length),
+    played: data?.played === true,
+    calm: data?.calm === true,
+  };
+}
 
 // 壊れた保存や localStorage が使えない環境では、初めての状態にする
 export function loadSave() {
@@ -6,7 +29,7 @@ export function loadSave() {
   try {
     data = JSON.parse(localStorage.getItem(SAVE_KEY));
   } catch {}
-  return { guides: { build: data?.guides?.build === true, upgrade: data?.guides?.upgrade === true } };
+  return normalizeSave(data);
 }
 
 export function writeSave(save) {
@@ -15,4 +38,10 @@ export function writeSave(save) {
   } catch {
     // 保存できなくても遊べるようにする
   }
+}
+
+// 案内が guides の参照を持ち続けるので、中身だけを入れ替える
+export function replaceSave(save, { guides, ...rest }) {
+  Object.assign(save.guides, guides);
+  Object.assign(save, rest);
 }

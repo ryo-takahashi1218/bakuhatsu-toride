@@ -1,13 +1,16 @@
-import { FIELD, LIMITS, PADS, PATH, TICKS_PER_SECOND } from '../sim/data.js';
+import { FIELD, LIMITS, STAGES, TICKS_PER_SECOND } from '../sim/data.js';
 import { createRun, padAction, resultOf, step } from '../sim/run.js';
+import { createBaseScreen } from './base.js';
+import { drawTitleArt } from './art.js';
 import { advanceFx, createFx, fxStats, gamePace, takeCoinArrivals, trailMissile } from './fx.js';
 import { createRenderer } from './render.js';
 import { createGuide } from './guide.js';
+import { recordResult } from './progress.js';
+import { loadSave, replaceSave, SAVE_KEY, writeSave } from './save.js';
 import { showEvents } from './show-events.js';
-import { createSprites } from './sprites.js';
+import { createSprites, createStageBackground } from './sprites.js';
 
-const SCREENS = ['title', 'run', 'result'];
-const STAGE_INDEX = 0;
+const SCREEN_IDS = { title: 'title-screen', base: 'base-screen', run: 'run-screen', result: 'base-screen' };
 const TICK_MS = 1000 / TICKS_PER_SECOND;
 // タブが裏にいたあとに一気に進めないための、1 フレームで進める実時間の上限
 const MAX_FRAME_MS = 100;
@@ -22,7 +25,13 @@ const NO_TAP = { tapPad: -1 };
 
 const testId = (id) => document.querySelector(`[data-testid="${id}"]`);
 const canvas = document.getElementById('field');
-const sprites = createSprites({ field: FIELD, path: PATH, pads: PADS });
+const sprites = createSprites({ field: FIELD, path: STAGES[0].path, pads: STAGES[0].pads });
+const backgrounds = new Map([[STAGES[0], sprites.background]]);
+
+function backgroundOf(stage) {
+  if (!backgrounds.has(stage)) backgrounds.set(stage, createStageBackground({ field: FIELD, path: stage.path, pads: stage.pads }));
+  return backgrounds.get(stage);
+}
 const renderer = createRenderer(canvas, sprites);
 const hudFort = testId('hud-fort');
 const hudWave = testId('hud-wave');
@@ -38,7 +47,12 @@ const requestedSpeed = numberParam('speed');
 const speed = requestedSpeed > 0 ? requestedSpeed : 1;
 const calmParam = params.get('calm') === '1';
 const reducedMotion = matchMedia('(prefers-reduced-motion: reduce)');
-const guide = createGuide({ bubble: testId('guide'), clientPoint: renderer.clientPoint, calm: calmParam });
+const save = loadSave();
+const persist = () => writeSave(save);
+const isCalm = () => calmParam || save.calm || reducedMotion.matches;
+const guide = createGuide({ bubble: testId('guide'), clientPoint: renderer.clientPoint, save, persist });
+const base = createBaseScreen({ sprites, save, persist, onSortie: startRun });
+const calmButtons = document.querySelectorAll('.calm-toggle');
 
 const taps = [];
 const tapInput = { tapPad: -1 };
@@ -50,6 +64,7 @@ let pendingTicks = 0;
 let endedMs = 0;
 let fx = null;
 let coinBump = null;
+let finished = null;
 
 const game = {
   screen: 'title',
@@ -73,7 +88,16 @@ window.__game = game;
 
 function showScreen(name) {
   game.screen = name;
-  for (const screen of SCREENS) document.getElementById(`${screen}-screen`).hidden = screen !== name;
+  for (const id of new Set(Object.values(SCREEN_IDS))) document.getElementById(id).hidden = id !== SCREEN_IDS[name];
+}
+
+function showCalm() {
+  for (const button of calmButtons) {
+    button.textContent = save.calm ? '揺れ：なし' : '揺れ：あり';
+    button.setAttribute('aria-pressed', save.calm);
+  }
+  // 「あり」のままでも、URL や端末の設定で止めていることがある
+  guide.setCalm(calmParam || save.calm);
 }
 
 function updateHud() {
@@ -123,9 +147,17 @@ function simulateFrame(ticks, nextInput, collected) {
     showEvents(fx, run, events);
     guide.notice(events);
     collected?.push(...events);
+    if (run.ended) settle(run);
   }
   if (!run.ended) trailMissiles();
   advanceFx(fx);
+}
+
+// 結果が出る前に閉じても失わないよう、決着した時点で保存する
+function settle(run) {
+  finished = resultOf(run);
+  recordResult(save, finished);
+  persist();
 }
 
 function takeTap() {
@@ -145,11 +177,13 @@ function redraw() {
   guide.place();
 }
 
-function startRun() {
+function startRun(stageIndex) {
   const seed = fixedSeed ?? Math.floor(Math.random() * SEED_RANGE);
-  game.run = createRun(STAGE_INDEX, seed);
+  game.run = createRun(stageIndex, seed, save.research);
+  const { stage } = game.run;
+  sprites.background = backgroundOf(stage);
   fx = createFx({
-    sprites, field: FIELD, pads: PADS, slots: LIMITS.monsters, seed, calm: calmParam || reducedMotion.matches,
+    sprites, field: FIELD, pads: stage.pads, slots: LIMITS.monsters, seed, calm: isCalm(),
   });
   taps.length = 0;
   paused = false;
@@ -163,15 +197,12 @@ function startRun() {
   redraw();
 }
 
-function showResult() {
-  const { won, killed, wave } = resultOf(game.run);
+function showBase(name, result) {
   game.run = null;
   fx = null;
   guide.hide();
-  testId('result-title').textContent = won ? 'クリア！' : 'やられた…';
-  testId('result-killed').textContent = killed;
-  testId('result-wave').textContent = wave + 1;
-  showScreen('result');
+  showScreen(name);
+  base.open(result);
 }
 
 function progress(elapsedMs) {
@@ -179,7 +210,7 @@ function progress(elapsedMs) {
   if (run.ended) {
     endedMs += elapsedMs;
     if (endedMs >= (run.won ? CLEAR_RESULT_DELAY_MS : DEFEAT_RESULT_DELAY_MS)) {
-      showResult();
+      showBase('result', finished);
       return;
     }
   }
@@ -213,7 +244,7 @@ function padAt(clientX, clientY) {
   const cssPerUnit = renderer.clientPoint(1, 0).x - renderer.clientPoint(0, 0).x;
   let nearest = -1;
   let best = TAP_RADIUS_CSS_PX / cssPerUnit;
-  PADS.forEach((pad, index) => {
+  game.run.stage.pads.forEach((pad, index) => {
     const distance = Math.hypot(pad.x - at.x, pad.y - at.y);
     if (distance <= best) {
       nearest = index;
@@ -224,11 +255,27 @@ function padAt(clientX, clientY) {
 }
 
 canvas.addEventListener('pointerdown', (event) => {
+  if (!game.run) return;
   const pad = padAt(event.clientX, event.clientY);
   if (pad >= 0 && guide.accepts(pad)) taps.push(pad);
 });
-testId('start').addEventListener('click', startRun);
-testId('retry').addEventListener('click', startRun);
+testId('start').addEventListener('click', () => (save.played ? showBase('base', null) : startRun(0)));
+for (const button of calmButtons) {
+  button.addEventListener('click', () => {
+    save.calm = !save.calm;
+    persist();
+    showCalm();
+  });
+}
+// 古いタブの操作で、他のタブの進み具合を上書きしないようにする
+window.addEventListener('storage', ({ key }) => {
+  if (key !== SAVE_KEY) return;
+  replaceSave(save, loadSave());
+  showCalm();
+  if (game.screen === 'base' || game.screen === 'result') base.refresh();
+});
+showCalm();
+drawTitleArt(document.getElementById('title-art'), sprites);
 const resizeObserver = new ResizeObserver(redraw);
 resizeObserver.observe(canvas);
 // canvas の大きさが同じでも、HUD との位置関係は変わる
