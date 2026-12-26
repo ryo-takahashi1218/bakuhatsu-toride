@@ -27,6 +27,8 @@ function turret(ctx, sprites, level, x, y, angle, size) {
 }
 
 export function drawTitleArt(canvas, sprites) {
+  // 絵が失われたときに描き直せるように、描き方を canvas に持たせる
+  canvas.repaint = () => drawTitleArt(canvas, sprites);
   const ctx = prepare(canvas);
   // 後ろから押し寄せる小さな群れ
   for (const [kind, x, y] of [['tokoru', 150, 40], ['chibirara', 184, 26], ['shuba', 214, 44], ['chibirara', 140, 72], ['tokoru', 196, 68], ['barara', 168, 86], ['chibirara', 222, 80], ['tokoru', 120, 46], ['chibirara', 250, 52]]) {
@@ -47,6 +49,7 @@ export function drawTitleArt(canvas, sprites) {
 }
 
 export function drawResultArt(canvas, sprites, won) {
+  canvas.repaint = () => drawResultArt(canvas, sprites, won);
   const ctx = prepare(canvas);
   const x = Number(canvas.dataset.w) / 2;
   if (won) turret(ctx, sprites, 3, x, 46, UP, 1.6);
@@ -57,6 +60,7 @@ export function drawResultArt(canvas, sprites, won) {
 
 // canvas の data-w の大きさいっぱいに、絵を 1 枚置く
 export function drawIcon(canvas, sprite) {
+  canvas.repaint = () => drawIcon(canvas, sprite);
   const ctx = prepare(canvas);
   const size = Number(canvas.dataset.w);
   drawSprite(ctx, sprite, size / 2, size / 2, size / (2 * Math.max(sprite.halfW, sprite.halfH)));

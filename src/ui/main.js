@@ -6,11 +6,12 @@ import { createCardsView } from './cards-view.js';
 import { createExtra } from './fx-unlocks.js';
 import { advanceFx, createFx, fxStats, gamePace, takeCoinArrivals, trailMissile } from './fx.js';
 import { createRenderer } from './render.js';
+import { adopt, watchSprites } from './recover.js';
 import { createGuide } from './guide.js';
 import { buyableUnlocks, recordResult } from './progress.js';
 import { loadSave, replaceSave, SAVE_KEY, writeSave } from './save.js';
 import { showEvents } from './show-events.js';
-import { createSprites, createStageBackground } from './sprites.js';
+import { clearPriceTags, createSprites, createStageBackground } from './sprites.js';
 import { createUnlockSprites } from './sprites-unlocks.js';
 import { createTray } from './tray.js';
 import { createEarnings } from './wallet.js';
@@ -258,6 +259,7 @@ function startRun(stageIndex) {
   showScreen('run');
   updateHud();
   redraw();
+  checkSprites();
 }
 
 function showBase(name, result) {
@@ -339,6 +341,27 @@ window.addEventListener('storage', ({ key }) => {
 });
 showCalm();
 drawTitleArt(document.getElementById('title-art'), sprites);
+
+// 絵だけを作り直す。防衛の進みと保存には触らない
+function rebakeSprites() {
+  const { path, pads } = backgroundStage;
+  const fresh = createSprites({ field: FIELD, path, pads });
+  fresh.unlocks = createUnlockSprites();
+  adopt(sprites, fresh);
+  clearPriceTags();
+  for (const node of document.querySelectorAll('canvas')) node.repaint?.();
+  // 大きさを入れ直して、盤面の canvas の変形を設定し直す
+  canvas.width = 0;
+  redraw();
+}
+const checkSprites = watchSprites(sprites, rebakeSprites);
+canvas.addEventListener('contextrestored', () => {
+  canvas.width = 0;
+  redraw();
+  checkSprites();
+});
+canvas.addEventListener('contextlost', () => setTimeout(checkSprites, 0));
+requestAnimationFrame(checkSprites);
 const resizeObserver = new ResizeObserver(redraw);
 resizeObserver.observe(canvas);
 // canvas の大きさが同じでも、HUD との位置関係は変わる

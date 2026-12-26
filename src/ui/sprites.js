@@ -978,6 +978,7 @@ export function drawMissile(ctx, sprites, x, y, vx, vy, frame) {
 }
 
 const tagCache = new Map();
+export const clearPriceTags = () => tagCache.clear();
 
 // 値札は文字を含めて 1 枚の画像にためる
 export function drawPriceTag(ctx, sprites, x, y, cost, affordable, denied) {
