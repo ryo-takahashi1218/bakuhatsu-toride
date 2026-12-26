@@ -48,7 +48,8 @@ button {
 #title-screen p { margin: 0 16px; line-height: 1.7; }
 h1, h2 { margin: 0; color: var(--accent); font-size: 2.5rem; }
 #title-art { height: min(34vh, 250px, (100vw - 24px) * 0.6); aspect-ratio: 360 / 216; }
-.calm-toggle { padding: 0 14px; font-size: 0.875rem; background: #1d2b36; color: var(--text); }
+.toggles { display: flex; gap: 12px; }
+.calm-toggle, .sound-toggle { padding: 0 14px; font-size: 0.875rem; background: #1d2b36; color: var(--text); }
 button:disabled { cursor: default; }
 
 #base-screen { justify-content: space-between; }

@@ -11,6 +11,7 @@ import { createGuide } from './guide.js';
 import { buyableUnlocks, recordResult } from './progress.js';
 import { loadSave, replaceSave, SAVE_KEY, writeSave } from './save.js';
 import { showEvents } from './show-events.js';
+import { createSound } from './sound.js';
 import { clearPriceTags, createSprites, createStageBackground } from './sprites.js';
 import { createUnlockSprites } from './sprites-unlocks.js';
 import { createTray } from './tray.js';
@@ -62,6 +63,7 @@ const reducedMotion = matchMedia('(prefers-reduced-motion: reduce)');
 const save = loadSave();
 const persist = () => writeSave(save);
 const isCalm = () => calmParam || save.calm || reducedMotion.matches;
+const sound = createSound({ isEnabled: () => !save.muted });
 const earnings = createEarnings(document.getElementById('earnings'), sprites);
 const pendingSkills = [];
 let pendingCard;
@@ -99,6 +101,7 @@ const guide = createGuide({
 });
 const base = createBaseScreen({ sprites, save, persist, onSortie: startRun });
 const calmButtons = document.querySelectorAll('.calm-toggle');
+const soundButton = testId('title-sound');
 
 const taps = [];
 const tapInput = { tapPad: -1 };
@@ -127,6 +130,7 @@ const game = {
     return events;
   },
   clientPoint: renderer.clientPoint,
+  soundStats: () => sound.stats(),
   padAction: (padIndex) => (game.run ? padAction(game.run, padIndex, tray.selected()) : null),
   fxStats: () => (fx ? fxStats(fx) : { particles: 0, corpses: 0, coins: 0, shakeX: 0, shakeY: 0, flash: 0 }),
 };
@@ -144,6 +148,11 @@ function showCalm() {
   }
   // 「あり」のままでも、URL や端末の設定で止めていることがある
   guide.setCalm(calmParam || save.calm);
+}
+
+function showSound() {
+  soundButton.textContent = save.muted ? '音：なし' : '音：あり';
+  soundButton.setAttribute('aria-pressed', Boolean(save.muted));
 }
 
 function updateHud() {
@@ -194,6 +203,7 @@ function simulateFrame(ticks, nextInput, collected) {
   for (let t = 0; t < ticks && !run.ended; t++) {
     const events = step(run, nextInput());
     showEvents(fx, run, events);
+    sound.events(events);
     guide.notice(events);
     collected?.push(...events);
     if (run.ended) settle(run);
@@ -332,14 +342,28 @@ for (const button of calmButtons) {
     showCalm();
   });
 }
+soundButton.addEventListener('click', () => {
+  if (save.muted) delete save.muted;
+  else save.muted = true;
+  persist();
+  showSound();
+  sound.unlock();
+});
+// iOS の Safari は pointerdown を操作と数えないので、指を離したときにも呼ぶ
+for (const type of ['pointerdown', 'pointerup', 'touchend', 'click', 'keydown']) {
+  document.addEventListener(type, () => sound.unlock(), true);
+}
+document.addEventListener('visibilitychange', () => sound.setVisible(document.visibilityState === 'visible'));
 // 古いタブの操作で、他のタブの進み具合を上書きしないようにする
 window.addEventListener('storage', ({ key }) => {
   if (key !== SAVE_KEY) return;
   replaceSave(save, loadSave());
   showCalm();
+  showSound();
   if (game.screen === 'base' || game.screen === 'result') base.refresh();
 });
 showCalm();
+showSound();
 drawTitleArt(document.getElementById('title-art'), sprites);
 
 // 絵だけを作り直す。防衛の進みと保存には触らない

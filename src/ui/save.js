@@ -28,6 +28,7 @@ export function normalizeSave(data) {
     cleared: countOf(data?.cleared, STAGES.length),
     played: data?.played === true,
     calm: data?.calm === true,
+    ...(data?.muted === true && { muted: true }),
   };
 }
 
@@ -51,5 +52,6 @@ export function writeSave(save) {
 // 案内が guides の参照を持ち続けるので、中身だけを入れ替える
 export function replaceSave(save, { guides, ...rest }) {
   Object.assign(save.guides, guides);
+  delete save.muted;
   Object.assign(save, rest);
 }
