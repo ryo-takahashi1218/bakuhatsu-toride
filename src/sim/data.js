@@ -27,12 +27,12 @@ export const PADS = [
 
 // speed は px/秒。resist は押し戻しを打ち消す割合
 export const MONSTERS = {
-  tokoru: { name: 'トコル', r: 7, hp: 10, speed: 112, coins: 3, leak: 1, resist: 0 },
-  ganko: { name: 'ガンコ', r: 10, hp: 45, speed: 80, coins: 7, leak: 2, resist: 0.7, armored: true },
-  pukaru: { name: 'プカル', r: 7, hp: 8, speed: 152, coins: 4, leak: 1, resist: 0, flying: true },
-  barara: { name: 'バララ', r: 9, hp: 24, speed: 100, coins: 6, leak: 2, resist: 0.3, splitInto: 'chibirara', splitCount: 3 },
-  chibirara: { name: 'チビララ', r: 5, hp: 8, speed: 132, coins: 1, leak: 1, resist: 0 },
-  shuba: { name: 'シュバ', r: 6, hp: 16, speed: 298, coins: 5, leak: 1, resist: 0.2, chargeTicks: 60, dashTicks: 42 },
+  tokoru: { name: 'トコル', r: 7, hp: 10, speed: 112, coins: 30, leak: 1, resist: 0 },
+  ganko: { name: 'ガンコ', r: 10, hp: 45, speed: 80, coins: 70, leak: 2, resist: 0.7, armored: true },
+  pukaru: { name: 'プカル', r: 7, hp: 8, speed: 152, coins: 40, leak: 1, resist: 0, flying: true },
+  barara: { name: 'バララ', r: 9, hp: 24, speed: 100, coins: 60, leak: 2, resist: 0.3, splitInto: 'chibirara', splitCount: 3 },
+  chibirara: { name: 'チビララ', r: 5, hp: 8, speed: 132, coins: 10, leak: 1, resist: 0 },
+  shuba: { name: 'シュバ', r: 6, hp: 16, speed: 298, coins: 50, leak: 1, resist: 0.2, chargeTicks: 60, dashTicks: 42 },
 };
 
 // levels[0].cost は、その種類の最初の値段。並びは解放の順
@@ -41,9 +41,9 @@ export const TOWERS = {
     name: 'ミサイル砲',
     summary: '追いかけて爆発する',
     levels: [
-      { cost: 50, damage: 10, blast: 34, interval: 83, range: 115, tubes: 1 },
-      { cost: 80, damage: 13, blast: 40, interval: 83, range: 120, tubes: 2 },
-      { cost: 160, damage: 16, blast: 48, interval: 83, range: 125, tubes: 4 },
+      { cost: 500, damage: 10, blast: 34, interval: 83, range: 115, tubes: 1 },
+      { cost: 800, damage: 13, blast: 40, interval: 83, range: 120, tubes: 2 },
+      { cost: 1600, damage: 16, blast: 48, interval: 83, range: 125, tubes: 4 },
     ],
   },
   // armored の敵へのダメージは armorScale 倍
@@ -54,9 +54,9 @@ export const TOWERS = {
     // 弾が貫く線の、敵の半径に足す幅
     lineWidth: 4,
     levels: [
-      { cost: 50, damage: 9, interval: 8, range: 100, shots: 1 },
-      { cost: 80, damage: 9, interval: 8, range: 105, shots: 2 },
-      { cost: 160, damage: 12, interval: 7, range: 110, shots: 3 },
+      { cost: 500, damage: 9, interval: 8, range: 100, shots: 1 },
+      { cost: 800, damage: 9, interval: 8, range: 105, shots: 2 },
+      { cost: 1600, damage: 12, interval: 7, range: 110, shots: 3 },
     ],
   },
   frost: {
@@ -66,9 +66,9 @@ export const TOWERS = {
     chillScale: 1.8,
     volleyRadius: 0.15,
     levels: [
-      { cost: 60, damage: 12, interval: 66, range: 100, radius: 60, slow: 0.45, slowTicks: 90 },
-      { cost: 80, damage: 16, interval: 62, range: 105, radius: 66, slow: 0.55, slowTicks: 96 },
-      { cost: 160, damage: 22, interval: 58, range: 110, radius: 74, slow: 0.65, slowTicks: 108 },
+      { cost: 600, damage: 12, interval: 66, range: 100, radius: 60, slow: 0.45, slowTicks: 90 },
+      { cost: 800, damage: 16, interval: 62, range: 105, radius: 66, slow: 0.55, slowTicks: 96 },
+      { cost: 1600, damage: 22, interval: 58, range: 110, radius: 74, slow: 0.65, slowTicks: 108 },
     ],
   },
   bolt: {
@@ -76,9 +76,9 @@ export const TOWERS = {
     summary: '硬い敵の HP を削る',
     armorScale: 0.5,
     levels: [
-      { cost: 70, damage: 36, interval: 50, range: 105, jumps: 7, hpShare: 0.2 },
-      { cost: 90, damage: 46, interval: 46, range: 110, jumps: 9, hpShare: 0.23 },
-      { cost: 170, damage: 60, interval: 42, range: 120, jumps: 12, hpShare: 0.26 },
+      { cost: 700, damage: 36, interval: 50, range: 105, jumps: 7, hpShare: 0.2 },
+      { cost: 900, damage: 46, interval: 46, range: 110, jumps: 9, hpShare: 0.23 },
+      { cost: 1700, damage: 60, interval: 42, range: 120, jumps: 12, hpShare: 0.26 },
     ],
   },
   mine: {
@@ -86,9 +86,9 @@ export const TOWERS = {
     summary: '道に地雷を置く',
     volleyRate: 0.2,
     levels: [
-      { cost: 60, damage: 90, blast: 36, interval: 95, range: 100, max: 3 },
-      { cost: 80, damage: 120, blast: 42, interval: 88, range: 105, max: 4 },
-      { cost: 160, damage: 165, blast: 50, interval: 80, range: 110, max: 5 },
+      { cost: 600, damage: 90, blast: 36, interval: 95, range: 100, max: 3 },
+      { cost: 800, damage: 120, blast: 42, interval: 88, range: 105, max: 4 },
+      { cost: 1600, damage: 165, blast: 50, interval: 80, range: 110, max: 5 },
     ],
   },
   mortar: {
@@ -96,9 +96,9 @@ export const TOWERS = {
     summary: '遠くへ大爆発を撃つ',
     volleyRate: 0.5,
     levels: [
-      { cost: 90, damage: 75, blast: 55, interval: 180, range: 230, flight: 60 },
-      { cost: 110, damage: 105, blast: 62, interval: 170, range: 250, flight: 60 },
-      { cost: 200, damage: 145, blast: 72, interval: 160, range: 270, flight: 60 },
+      { cost: 900, damage: 75, blast: 55, interval: 180, range: 230, flight: 60 },
+      { cost: 1100, damage: 105, blast: 62, interval: 170, range: 250, flight: 60 },
+      { cost: 2000, damage: 145, blast: 72, interval: 160, range: 270, flight: 60 },
     ],
   },
 };
@@ -120,7 +120,9 @@ export const SKILLS = {
 // こなごな：止まった敵が、大きい爆発から受けるダメージの倍率
 export const CRUMBLE = { scale: 2, kinds: ['bomb', 'meteor', 'mortar'] };
 
-export const BUILD_COST_STEP = 25;
+export const BUILD_COST_STEP = 250;
+// 倒せないうちも次の設置物が建つように、ウェーブの始まりに渡す
+export const WAVE_COINS = 500;
 // これより上は画面の端で体が切れるので撃たない
 export const AIM_MIN_Y = 40;
 
@@ -131,16 +133,18 @@ const points = (list) => list.map(([x, y]) => ({ x, y }));
 const padsAt = (list) => list.map(([x, y]) => ({ x, y }));
 
 // 敵の HP は hpRate 倍。ウェーブが進むほど硬くなり、最後のウェーブで (1 + hpRamp) 倍
+// coinRate は、倒したときのコインだけに掛ける倍率（ウェーブの支給の分を引く）
 // speedRate は敵の進む速さの倍率。coreRate は、与えたダメージの平方根に掛けるコアの量。pay はウェーブ 1 つ分の歯車とジェム
 export const STAGES = [
   {
     name: '夕暮れの野原',
     path: PATH,
     pads: PADS,
-    startCoins: 120,
+    startCoins: 1200,
     hpRate: 0.3,
     hpRamp: 8,
     worthRate: 1.4,
+    coinRate: 0.72,
     speedRate: 1,
     coreRate: 0.66,
     pay: 1,
@@ -159,9 +163,10 @@ export const STAGES = [
     name: '枯れ木の谷',
     path: points([[290, -30], [290, 210], [70, 210], [70, 360], [290, 360], [290, 470], [180, 470], [180, 560]]),
     pads: padsAt([[235, 80], [230, 275], [235, 415], [130, 155], [125, 285], [235, 150], [120, 420]]),
-    startCoins: 60,
-    hpRate: 0.7,
+    startCoins: 600,
+    hpRate: 0.77,
     hpRamp: 60,
+    coinRate: 0.66,
     speedRate: 1,
     coreRate: 0.6,
     pay: 2,
@@ -180,9 +185,10 @@ export const STAGES = [
     name: '石切り場',
     path: points([[60, -30], [60, 260], [180, 260], [180, 130], [300, 130], [300, 430], [180, 430], [180, 560]]),
     pads: padsAt([[115, 70], [240, 320], [235, 485], [240, 190], [120, 200], [120, 320], [240, 75]]),
-    startCoins: 60,
-    hpRate: 4.6,
+    startCoins: 600,
+    hpRate: 5.2,
     hpRamp: 42,
+    coinRate: 0.68,
     speedRate: 1,
     coreRate: 0.8,
     pay: 3,
@@ -201,9 +207,10 @@ export const STAGES = [
     name: 'つづら折りの丘',
     path: points([[300, -30], [300, 90], [60, 90], [60, 205], [300, 205], [300, 320], [180, 320], [180, 560]]),
     pads: padsAt([[245, 35], [240, 262], [235, 390], [120, 147], [125, 262], [230, 147], [125, 390]]),
-    startCoins: 60,
-    hpRate: 13.5,
+    startCoins: 600,
+    hpRate: 16.5,
     hpRamp: 38,
+    coinRate: 0.67,
     speedRate: 1,
     coreRate: 1.6,
     pay: 6,
@@ -222,9 +229,10 @@ export const STAGES = [
     name: '火口のふち',
     path: points([[180, -30], [180, 70], [300, 70], [300, 200], [60, 200], [60, 340], [300, 340], [300, 450], [180, 450], [180, 560]]),
     pads: padsAt([[125, 50], [235, 265], [240, 395], [240, 130], [120, 270], [125, 145], [120, 400]]),
-    startCoins: 110,
-    hpRate: 42,
+    startCoins: 1100,
+    hpRate: 48,
     hpRamp: 64,
+    coinRate: 0.63,
     speedRate: 1,
     coreRate: 1.9,
     pay: 9,
@@ -258,7 +266,10 @@ const bodies = ({ kind, count }) => count * (1 + (MONSTERS[kind].splitCount ?? 0
 export const totalOf = (stage) => stage.waves.flat().reduce((sum, item) => sum + bodies(item), 0);
 // 1 体の重み。数が増えても、1 回の防衛でもらえるコインとスキルの回数を変えない
 const WORTH_TOTAL = 340;
-for (const stage of STAGES) stage.worth = (WORTH_TOTAL * (stage.worthRate ?? 1)) / totalOf(stage);
+for (const stage of STAGES) {
+  stage.worth = (WORTH_TOTAL * (stage.worthRate ?? 1)) / totalOf(stage);
+  stage.coinWorth = stage.worth * stage.coinRate;
+}
 
 export const CURRENCIES = [
   { id: 'cores', name: 'コア', how: '攻撃を当てる' },

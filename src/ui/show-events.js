@@ -59,7 +59,7 @@ export function showEvents(fx, run, events) {
         breachFort(fx, FORT.x, FORT.y);
         break;
       case 'wave':
-        showBanner(fx, `ウェーブ ${event.index + 1}`);
+        showBanner(fx, `ウェーブ ${event.index + 1}　+${event.coins}枚`);
         break;
       case 'build':
         dropTower(fx, event.pad);

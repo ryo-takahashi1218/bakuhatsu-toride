@@ -449,7 +449,7 @@ function drawShuba(ctx, pose) {
 const FIELD_SIZE = 0.6;
 const DRAW_PER_RADIUS = 0.9;
 const SMALL_SCALE = 2.2;
-const TAG_HALF_W = 20;
+const TAG_HALF_W = 23;
 const TAG_HALF_H = 10;
 
 export function fieldSizeOf(kind) {
@@ -905,8 +905,8 @@ export function createSprites({ field, path, pads, scale = DEFAULT_SCALE }) {
     shadow: glowSprite(scale, 16, [[0, 'rgba(6,6,18,0.6)'], [0.65, 'rgba(6,6,18,0.5)'], [1, 'rgba(6,6,18,0)']]),
     padReady: makeSprite(scale, 28, 28, (ctx) => drawEmptyPad(ctx, true)),
     padLocked: makeSprite(scale, 28, 28, (ctx) => drawEmptyPad(ctx, false)),
-    tag: makeSprite(scale, 20, 10, (ctx) => toon(ctx, boxPath(-18, -7.5, 36, 15, 5), '#2c2740', { depth: 1.4, line: 1.6 })),
-    tagDenied: makeSprite(scale, 20, 10, (ctx) => toon(ctx, boxPath(-18, -7.5, 36, 15, 5), '#d5323c', { depth: 1.4, line: 1.6 })),
+    tag: makeSprite(scale, 23, 10, (ctx) => toon(ctx, boxPath(-21, -7.5, 42, 15, 5), '#2c2740', { depth: 1.4, line: 1.6 })),
+    tagDenied: makeSprite(scale, 23, 10, (ctx) => toon(ctx, boxPath(-21, -7.5, 42, 15, 5), '#d5323c', { depth: 1.4, line: 1.6 })),
     upgradeArrow: makeSprite(scale, 9, 9, (ctx) => toon(ctx, polygonPath([[0, -7], [7, 0], [3, 0], [3, 6], [-3, 6], [-3, 0], [-7, 0]]), '#7dff9b', { depth: 1.4, line: 1.7 })),
     bases,
     basesWhite: bases.map((sprite) => tinted(sprite, COLOR.white)),
@@ -995,10 +995,10 @@ function paintPriceTag(ctx, sprites, cost, affordable, denied) {
   const x = 0;
   const y = 0;
   drawSprite(ctx, denied ? sprites.tagDenied : sprites.tag, x, y);
-  drawSprite(ctx, sprites.coins[0], x - 10.5, y, 0.8);
+  drawSprite(ctx, sprites.coins[0], x - 13.5, y, 0.8);
   ctx.font = TAG_FONT;
   ctx.textAlign = 'center';
   ctx.textBaseline = 'middle';
   ctx.fillStyle = affordable || denied ? COLOR.white : '#9a94b0';
-  ctx.fillText(cost, x + 4.5, y + 0.6);
+  ctx.fillText(cost, x + 4.8, y + 0.6);
 }

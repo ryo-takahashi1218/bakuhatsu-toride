@@ -6,6 +6,7 @@ import {
   MIN_CORES,
   MONSTERS,
   SKILLS,
+  WAVE_COINS,
   STAGES,
   TICKS_PER_SECOND,
   TOWERS,
@@ -227,7 +228,8 @@ function startWaveIfDue(run) {
   for (const { kind, count, span, delay } of run.stage.waves[run.wave]) {
     run.spawners.push({ kind, wave: run.wave, left: count, gap: (span * TICKS_PER_SECOND) / count, nextTick: run.tick + Math.round(delay * TICKS_PER_SECOND) });
   }
-  run.events.push({ type: 'wave', index: run.wave });
+  run.coins += WAVE_COINS;
+  run.events.push({ type: 'wave', index: run.wave, coins: WAVE_COINS });
 }
 
 function spawnDue(run) {

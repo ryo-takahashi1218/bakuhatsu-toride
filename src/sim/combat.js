@@ -134,7 +134,7 @@ export function hurt(run, slot, base, dx, dy, isBlast, crumbled = false) {
   run.killed += 1;
   const { worth } = run.stage;
   // 1 枚に満たない分は、次に倒したときまでためる
-  run.coinRest += type.coins * (1 + perks.bounty) * worth;
+  run.coinRest += type.coins * (1 + perks.bounty) * run.stage.coinWorth;
   const coins = Math.floor(run.coinRest + 1e-9);
   if (coins > 0) {
     run.coinRest -= coins;

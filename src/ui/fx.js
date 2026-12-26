@@ -70,6 +70,8 @@ const COIN_WAIT = 24;
 const COIN_FLIGHT = 26;
 const COIN_GRAVITY = 0.3;
 const COINS_PER_KILL = 5;
+// 飛ばすコインの絵 1 枚が表す額
+const COIN_UNIT = 10;
 
 const SCORCH_FRAMES = 360;
 const SCORCH_ALPHA = 0.5;
@@ -452,7 +454,7 @@ function scatterCoins(fx, x, y, count, speed) {
 
 // その場でやられたモンスターが飛んでいれば、着地ではじけたときにコインを出す
 export function dropCoins(fx, x, y, amount) {
-  const count = Math.max(1, Math.min(COINS_PER_KILL, Math.round(amount)));
+  const count = Math.max(1, Math.min(COINS_PER_KILL, Math.round(amount / COIN_UNIT)));
   for (let i = fx.corpseCount - 1; i >= 0; i--) {
     const corpse = fx.corpses[i];
     if (corpse.age === 0 && corpse.coins === 0 && corpse.x === x && corpse.y === y) {
