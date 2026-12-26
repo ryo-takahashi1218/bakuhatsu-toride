@@ -2,6 +2,7 @@ import { FIELD, LIMITS, PADS, PATH, TICKS_PER_SECOND } from '../sim/data.js';
 import { createRun, padAction, resultOf, step } from '../sim/run.js';
 import { advanceFx, createFx, fxStats, gamePace, takeCoinArrivals, trailMissile } from './fx.js';
 import { createRenderer } from './render.js';
+import { createGuide } from './guide.js';
 import { showEvents } from './show-events.js';
 import { createSprites } from './sprites.js';
 
@@ -37,6 +38,7 @@ const requestedSpeed = numberParam('speed');
 const speed = requestedSpeed > 0 ? requestedSpeed : 1;
 const calmParam = params.get('calm') === '1';
 const reducedMotion = matchMedia('(prefers-reduced-motion: reduce)');
+const guide = createGuide({ bubble: testId('guide'), clientPoint: renderer.clientPoint, calm: calmParam });
 
 const taps = [];
 const tapInput = { tapPad: -1 };
@@ -101,7 +103,8 @@ function bumpCoins() {
 function present() {
   updateHud();
   if (takeCoinArrivals(fx) > 0) bumpCoins();
-  renderer.draw(game.run, fx);
+  renderer.draw(game.run, fx, guide.spotPad());
+  guide.refresh(game.run);
 }
 
 function trailMissiles() {
@@ -118,6 +121,7 @@ function simulateFrame(ticks, nextInput, collected) {
   for (let t = 0; t < ticks && !run.ended; t++) {
     const events = step(run, nextInput());
     showEvents(fx, run, events);
+    guide.notice(events);
     collected?.push(...events);
   }
   if (!run.ended) trailMissiles();
@@ -137,7 +141,8 @@ function coinTarget() {
 function redraw() {
   if (!game.run || !renderer.fit()) return;
   fx.coinTarget = coinTarget();
-  renderer.draw(game.run, fx);
+  present();
+  guide.place();
 }
 
 function startRun() {
@@ -152,6 +157,7 @@ function startRun() {
   pendingTicks = 0;
   endedMs = 0;
   shown.fort = shown.wave = shown.coins = null;
+  guide.start();
   showScreen('run');
   updateHud();
   redraw();
@@ -161,6 +167,7 @@ function showResult() {
   const { won, killed, wave } = resultOf(game.run);
   game.run = null;
   fx = null;
+  guide.hide();
   testId('result-title').textContent = won ? 'クリア！' : 'やられた…';
   testId('result-killed').textContent = killed;
   testId('result-wave').textContent = wave + 1;
@@ -176,10 +183,16 @@ function progress(elapsedMs) {
       return;
     }
   }
+  guide.elapse(elapsedMs);
   pendingMs += elapsedMs;
   if (pendingMs < TICK_MS) return;
   while (pendingMs >= TICK_MS) {
     pendingMs -= TICK_MS;
+    // 建てる案内の間は、エフェクトだけ進めて、指した台座のタップを待つ
+    if (guide.holding() && taps.length === 0) {
+      simulateFrame(0, takeTap);
+      continue;
+    }
     pendingTicks += gamePace(fx) * speed;
     const ticks = Math.floor(pendingTicks);
     pendingTicks -= ticks;
@@ -212,7 +225,7 @@ function padAt(clientX, clientY) {
 
 canvas.addEventListener('pointerdown', (event) => {
   const pad = padAt(event.clientX, event.clientY);
-  if (pad >= 0) taps.push(pad);
+  if (pad >= 0 && guide.accepts(pad)) taps.push(pad);
 });
 testId('start').addEventListener('click', startRun);
 testId('retry').addEventListener('click', startRun);

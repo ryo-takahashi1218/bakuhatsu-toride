@@ -24,9 +24,11 @@ export function createRenderer(canvas, sprites) {
     for (let pad = 0; pad < PADS.length; pad++) costs[pad] = padAction(run, pad)?.cost ?? 0;
   }
 
-  function drawEmptyPads(fx, run) {
+  function drawEmptyPads(fx, run, spotPad) {
     for (let pad = 0; pad < PADS.length; pad++) {
-      if (!run.towers[pad]) drawPad(ctx, fx, pad, costs[pad], run.coins >= costs[pad]);
+      if (run.towers[pad]) continue;
+      const lit = (spotPad < 0 || pad === spotPad) && run.coins >= costs[pad];
+      drawPad(ctx, fx, pad, costs[pad], lit);
     }
   }
 
@@ -44,7 +46,8 @@ export function createRenderer(canvas, sprites) {
     }
   }
 
-  function draw(run, fx) {
+  // spotPad が 0 以上なら、その空き台座だけを光らせる
+  function draw(run, fx, spotPad = -1) {
     updateCosts(run);
     const shake = shakeOf(fx);
     // 揺れでできる隙間に前のコマが残らないよう、揺らす前にも背景を描く
@@ -53,7 +56,7 @@ export function createRenderer(canvas, sprites) {
     ctx.translate(shake.x, shake.y);
     drawBackground(ctx, sprites);
     drawFxGround(ctx, fx);
-    drawEmptyPads(fx, run);
+    drawEmptyPads(fx, run, spotPad);
     drawJoltedFort(ctx, fx, FORT.x, FORT.y, run.fort.hp, run.fort.maxHp);
     drawMonsterShadows(ctx, fx, run.monsters);
     drawFxShadows(ctx, fx);

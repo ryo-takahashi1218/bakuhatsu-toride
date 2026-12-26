@@ -17,33 +17,33 @@ export const FORT = { x: 180, y: 560, hp: 10 };
 // 並びはボットが建てる順。先頭は初回の案内で光らせる、道の入口に近い台座
 export const PADS = [
   { x: 125, y: 70, tower: 'missile' },
-  { x: 230, y: 180, tower: 'missile' },
-  { x: 130, y: 210, tower: 'missile' },
   { x: 230, y: 330, tower: 'missile' },
-  { x: 120, y: 360, tower: 'missile' },
   { x: 240, y: 460, tower: 'missile' },
+  { x: 230, y: 180, tower: 'missile' },
+  { x: 120, y: 360, tower: 'missile' },
+  { x: 130, y: 210, tower: 'missile' },
   { x: 120, y: 480, tower: 'missile' },
 ];
 
 // speed は px/秒。resist は押し戻しを打ち消す割合
 export const MONSTERS = {
-  tokoru: { name: 'トコル', r: 11, hp: 10, speed: 34, coins: 3, leak: 1, resist: 0 },
-  ganko: { name: 'ガンコ', r: 15, hp: 55, speed: 24, coins: 7, leak: 2, resist: 0.7 },
-  pukaru: { name: 'プカル', r: 12, hp: 8, speed: 46, coins: 4, leak: 1, resist: 0, flying: true },
-  barara: { name: 'バララ', r: 14, hp: 30, speed: 30, coins: 6, leak: 2, resist: 0.3, splitInto: 'chibirara', splitCount: 3 },
-  chibirara: { name: 'チビララ', r: 7, hp: 8, speed: 40, coins: 1, leak: 1, resist: 0 },
-  shuba: { name: 'シュバ', r: 10, hp: 20, speed: 90, coins: 5, leak: 1, resist: 0.2, chargeTicks: 60, dashTicks: 42 },
+  tokoru: { name: 'トコル', r: 11, hp: 10, speed: 56, coins: 3, leak: 1, resist: 0 },
+  ganko: { name: 'ガンコ', r: 15, hp: 45, speed: 40, coins: 7, leak: 2, resist: 0.7 },
+  pukaru: { name: 'プカル', r: 12, hp: 8, speed: 76, coins: 4, leak: 1, resist: 0, flying: true },
+  barara: { name: 'バララ', r: 14, hp: 24, speed: 50, coins: 6, leak: 2, resist: 0.3, splitInto: 'chibirara', splitCount: 3 },
+  chibirara: { name: 'チビララ', r: 7, hp: 8, speed: 66, coins: 1, leak: 1, resist: 0 },
+  shuba: { name: 'シュバ', r: 10, hp: 16, speed: 149, coins: 5, leak: 1, resist: 0.2, chargeTicks: 60, dashTicks: 42 },
   // leak が 'all' のものは、砦に着いた時点で負け
-  dosugon: { name: 'ドスゴン', r: 34, hp: 1300, speed: 24, coins: 70, leak: 'all', resist: 0.95, boss: true },
+  dosugon: { name: 'ドスゴン', r: 34, hp: 1300, speed: 30, coins: 70, leak: 'all', resist: 0.95, boss: true },
 };
 
 export const TOWERS = {
   missile: {
     name: 'ミサイル砲',
     levels: [
-      { cost: 50, damage: 10, blast: 34, interval: 72, range: 130, tubes: 1 },
-      { cost: 80, damage: 13, blast: 40, interval: 72, range: 135, tubes: 2 },
-      { cost: 160, damage: 16, blast: 48, interval: 72, range: 140, tubes: 4 },
+      { cost: 50, damage: 10, blast: 34, interval: 83, range: 115, tubes: 1 },
+      { cost: 80, damage: 13, blast: 40, interval: 83, range: 120, tubes: 2 },
+      { cost: 160, damage: 16, blast: 48, interval: 83, range: 125, tubes: 4 },
     ],
   },
 };
@@ -61,13 +61,13 @@ export const STAGES = [
     startCoins: 60,
     waves: [
       [group('tokoru', 6, 1.2)],
-      [group('tokoru', 19, 0.44)],
-      [group('tokoru', 16, 0.44), group('ganko', 5, 1.56, 2)],
-      [group('tokoru', 19, 0.38), group('pukaru', 10, 0.75, 2)],
-      [group('barara', 11, 0.88), group('ganko', 6, 1.25, 3)],
-      [group('shuba', 13, 0.63), group('tokoru', 26, 0.31, 2), group('pukaru', 8, 0.63, 5)],
-      [group('ganko', 13, 0.88), group('barara', 13, 0.75, 3), group('pukaru', 13, 0.5, 6)],
-      [group('dosugon', 1, 1), group('tokoru', 32, 0.31, 2), group('shuba', 13, 0.63, 5), group('barara', 8, 0.94, 8)],
+      [group('tokoru', 30, 0.28)],
+      [group('tokoru', 25, 0.28), group('ganko', 8, 1, 2)],
+      [group('tokoru', 30, 0.24), group('pukaru', 16, 0.48, 2)],
+      [group('barara', 17, 0.56), group('ganko', 9, 0.8, 3)],
+      [group('shuba', 20, 0.4), group('tokoru', 41, 0.2, 2), group('pukaru', 13, 0.4, 5)],
+      [group('ganko', 20, 0.56), group('barara', 20, 0.48, 3), group('pukaru', 20, 0.32, 6)],
+      [group('dosugon', 1, 1), group('tokoru', 50, 0.2, 2), group('shuba', 20, 0.4, 5), group('barara', 13, 0.6, 8)],
     ],
   },
 ];
