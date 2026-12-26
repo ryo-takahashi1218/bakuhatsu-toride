@@ -1,0 +1,95 @@
+import { FIELD, FORT, PADS } from '../sim/data.js';
+import { padAction } from '../sim/run.js';
+import {
+  drawFxAir, drawFxGround, drawFxScreen, drawFxShadows, drawJoltedFort, drawMonsterShadows, drawMonsters, drawPad,
+  drawTower, shakeOf,
+} from './fx.js';
+import { drawBackground, drawMissile } from './sprites.js';
+
+const MAX_PIXEL_RATIO = 2;
+
+export function createRenderer(canvas, sprites) {
+  const ctx = canvas.getContext('2d');
+  // padAction はオブジェクトを作るので、値段が変わりうるときだけ呼ぶ。最大の段は 0
+  const costs = new Int16Array(PADS.length);
+  let pricedRun = null;
+  let pricedLevels = -1;
+
+  function updateCosts(run) {
+    let levels = 0;
+    for (let pad = 0; pad < PADS.length; pad++) levels += run.towers[pad]?.level ?? 0;
+    if (run === pricedRun && levels === pricedLevels) return;
+    pricedRun = run;
+    pricedLevels = levels;
+    for (let pad = 0; pad < PADS.length; pad++) costs[pad] = padAction(run, pad)?.cost ?? 0;
+  }
+
+  function drawEmptyPads(fx, run) {
+    for (let pad = 0; pad < PADS.length; pad++) {
+      if (!run.towers[pad]) drawPad(ctx, fx, pad, costs[pad], run.coins >= costs[pad]);
+    }
+  }
+
+  function drawTowers(fx, run) {
+    for (let pad = 0; pad < PADS.length; pad++) {
+      const tower = run.towers[pad];
+      if (tower) drawTower(ctx, fx, pad, tower.level, tower.angle, costs[pad], run.coins >= costs[pad]);
+    }
+  }
+
+  function drawMissiles(fx, missiles) {
+    for (let i = 0; i < missiles.length; i++) {
+      const s = missiles[i];
+      if (s.alive) drawMissile(ctx, sprites, s.x, s.y, s.vx, s.vy, fx.frame);
+    }
+  }
+
+  function draw(run, fx) {
+    updateCosts(run);
+    const shake = shakeOf(fx);
+    // 揺れでできる隙間に前のコマが残らないよう、揺らす前にも背景を描く
+    drawBackground(ctx, sprites);
+    ctx.save();
+    ctx.translate(shake.x, shake.y);
+    drawBackground(ctx, sprites);
+    drawFxGround(ctx, fx);
+    drawEmptyPads(fx, run);
+    drawJoltedFort(ctx, fx, FORT.x, FORT.y, run.fort.hp, run.fort.maxHp);
+    drawMonsterShadows(ctx, fx, run.monsters);
+    drawFxShadows(ctx, fx);
+    drawMonsters(ctx, fx, run.monsters, false);
+    drawTowers(fx, run);
+    drawMonsters(ctx, fx, run.monsters, true);
+    // 決着後はシミュレーションが止まるので、描くと空中で静止して見える
+    if (!run.ended) drawMissiles(fx, run.missiles);
+    drawFxAir(ctx, fx);
+    ctx.restore();
+    drawFxScreen(ctx, fx);
+  }
+
+  // 大きさを変えると canvas の中身が消えるので、呼んだ側で描き直す
+  function fit() {
+    const ratio = Math.min(window.devicePixelRatio, MAX_PIXEL_RATIO);
+    const width = Math.round(canvas.clientWidth * ratio);
+    const height = Math.round(canvas.clientHeight * ratio);
+    if (width === 0 || height === 0) return false;
+    if (canvas.width !== width || canvas.height !== height) {
+      canvas.width = width;
+      canvas.height = height;
+      ctx.setTransform(width / FIELD.w, 0, 0, height / FIELD.h, 0, 0);
+    }
+    return true;
+  }
+
+  function clientPoint(x, y) {
+    const rect = canvas.getBoundingClientRect();
+    return { x: rect.left + (x * rect.width) / FIELD.w, y: rect.top + (y * rect.height) / FIELD.h };
+  }
+
+  function fieldPoint(clientX, clientY) {
+    const rect = canvas.getBoundingClientRect();
+    return { x: ((clientX - rect.left) * FIELD.w) / rect.width, y: ((clientY - rect.top) * FIELD.h) / rect.height };
+  }
+
+  return { draw, fit, clientPoint, fieldPoint };
+}

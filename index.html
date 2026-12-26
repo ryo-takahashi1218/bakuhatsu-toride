@@ -1,0 +1,35 @@
+<!doctype html>
+<html lang="ja">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
+  <title>バクハツ砦</title>
+  <link rel="stylesheet" href="style.css">
+  <script type="module" src="src/ui/main.js"></script>
+</head>
+<body>
+  <section id="title-screen" class="screen">
+    <h1>バクハツ砦</h1>
+    <p>台座をタップして砲台を建て、モンスターの群れを吹き飛ばそう。</p>
+    <button type="button" class="primary" data-testid="start">はじめる</button>
+  </section>
+
+  <section id="run-screen" class="screen" hidden>
+    <header id="hud">
+      <span>砦 <b data-testid="hud-fort"></b></span>
+      <span>ウェーブ <b data-testid="hud-wave"></b></span>
+      <span>コイン <b data-testid="hud-coins"></b></span>
+    </header>
+    <div id="field-area">
+      <canvas id="field"></canvas>
+    </div>
+  </section>
+
+  <section id="result-screen" class="screen" hidden>
+    <h2 data-testid="result-title"></h2>
+    <p>倒した数 <b data-testid="result-killed"></b></p>
+    <p>進んだウェーブ <b data-testid="result-wave"></b></p>
+    <button type="button" class="primary pinned" data-testid="retry">もう一度</button>
+  </section>
+</body>
+</html>
