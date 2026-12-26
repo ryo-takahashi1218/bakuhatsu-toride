@@ -1,3 +1,4 @@
+import { MONSTERS } from '../sim/data.js';
 export const FACING = { right: 0, left: 1, down: 2, up: 3 };
 export const WALK_STEPS = 4;
 export const DAMAGE_STAGES = 3;
@@ -50,7 +51,6 @@ export const MONSTER_LOOKS = {
   barara: { r: 14, color: '#ff7aa2', stages: 1, draw: drawBarara },
   chibirara: { r: 7, color: '#ff9dbb', stages: 1, draw: drawChibirara },
   shuba: { r: 10, color: '#ffd23f', stages: 1, draw: drawShuba },
-  dosugon: { r: 34, color: '#c44569', stages: DAMAGE_STAGES, draw: drawDosugon },
 };
 
 const GANKO_SHELL = '#8d86a8';
@@ -445,65 +445,22 @@ function drawShuba(ctx, pose) {
   if (pose.mood === 'dead') drawOpenMouth(ctx, ex, eyeY + 5, 2, 1.7);
 }
 
-function drawDosugon(ctx, pose) {
-  const { color } = MONSTER_LOOKS.dosugon;
-  const sink = pose.step % 2 ? 0 : 3;
-  const skin = lighter(color, 0.08);
-  drawFeet(ctx, darker(color, 0.3), 16, 31, 12, 6.5, 2.5, pose);
-  for (const side of [-1, 1]) {
-    for (const toe of [-6, 0, 6]) {
-      const raised = pose.step === (side < 0 ? 0 : 2) ? 2.5 : 0;
-      fillShape(ctx, ellipsePath(side * 16 + toe, 34.6 - raised, 2, 2.2), COLOR.bone);
-    }
-  }
+// 大群を描くので、盤面では小さく描く。半径から決めて、ルール側の半径が小さくなっても二重に縮まないようにする
+const FIELD_SIZE = 0.6;
+const DRAW_PER_RADIUS = 0.9;
+const SMALL_SCALE = 2.2;
+const TAG_HALF_W = 20;
+const TAG_HALF_H = 10;
 
-  for (const side of [-1, 1]) {
-    const swing = (pose.step === (side < 0 ? 2 : 0) ? -3 : 0) + sink;
-    toon(ctx, smoothPath([[side * 22, sink - 14], [side * 35, sink - 10], [side * 42, swing + 6], [side * 39, swing + 18], [side * 29, swing + 18], [side * 27, swing + 4]]), darker(color, 0.12), { depth: 3.4 });
-    for (const claw of [-5, 0, 5]) {
-      toon(ctx, polygonPath([[side * 35 + claw - 2, swing + 15], [side * 35 + claw + 2, swing + 15], [side * 35 + claw, swing + 21]]), COLOR.bone, { depth: 0.8, line: 1.3 });
-    }
-  }
+export function fieldSizeOf(kind) {
+  return Math.min(FIELD_SIZE, (MONSTERS[kind].r * DRAW_PER_RADIUS) / MONSTER_LOOKS[kind].r);
+}
 
-  for (const side of [-1, 1]) {
-    const horn = new Path2D();
-    horn.moveTo(side * 10, sink - 24);
-    horn.quadraticCurveTo(side * 30, sink - 27, side * 31, sink - 49);
-    horn.quadraticCurveTo(side * 43, sink - 26, side * 23, sink - 14);
-    horn.closePath();
-    toon(ctx, horn, COLOR.bone, { depth: 3 });
-    strokeLine(ctx, [[side * 25.5, sink - 28], [side * 31.5, sink - 21]], '#b98f5f', 1.8);
-    strokeLine(ctx, [[side * 29, sink - 34], [side * 35.5, sink - 29]], '#b98f5f', 1.8);
-  }
-
-  const body = smoothPath([[-15, sink - 31], [0, sink - 27], [15, sink - 31], [31, sink - 20], [34, sink + 4], [31, sink + 27], [12, 32], [-12, 32], [-31, sink + 27], [-34, sink + 4], [-31, sink - 20]]);
-  toon(ctx, body, skin, { depth: 5 });
-  glint(ctx, -20, sink - 18, 4.2, 2);
-
-  for (const [sx, sy, sr] of [[-24, 0, 2.4], [-27, 7, 1.6], [25, -2, 2], [27.5, 5, 1.5]]) {
-    fillShape(ctx, ellipsePath(sx, sink + sy, sr, sr), darker(color, 0.36));
-  }
-
-  toon(ctx, smoothPath([[-19, sink + 5], [0, sink + 2], [19, sink + 5], [22, sink + 18], [14, sink + 28], [-14, sink + 28], [-22, sink + 18]]), '#f2a7a0', { depth: 2.4, line: THIN_LINE });
-  strokeLine(ctx, [[-6, sink + 9], [2, sink + 14]], '#a94b5c', 1.6);
-  strokeLine(ctx, [[-3.6, sink + 13.4], [-0.6, sink + 9.6]], '#a94b5c', 1.6);
-  const plates = [[21, 4.5, 9.5], [21.5, 12.6, 9.5], [17, 20.6, 8.5]];
-  plates.forEach(([half, top, height], i) => {
-    if (i < pose.damage) return;
-    toon(ctx, boxPath(-half, sink + top, half * 2, height, 3), COLOR.steel, { depth: 1.9, light: 0.7 });
-    for (const side of [-1, 1]) fillShape(ctx, ellipsePath(side * (half - 4), sink + top + height / 2, 1.3, 1.3), COLOR.steelLight);
-  });
-
-  const fx = pose.look.x * 5;
-  const mouth = boxPath(fx - 11, sink - 6.5, 22, 7.5, 3.6);
-  fillShape(ctx, mouth, COLOR.mouth);
-  if (pose.mood === 'dead') drawOpenMouth(ctx, fx, sink - 1, 9, 7);
-  else strokeShape(ctx, mouth, COLOR.outline, LINE);
-  for (const side of [-1, 1]) {
-    toon(ctx, polygonPath([[fx + side * 9.5, sink + 1], [fx + side * 4.5, sink + 1], [fx + side * 7.8, sink - 8]]), COLOR.bone, { depth: 0.8, line: THIN_LINE });
-  }
-  drawEyes(ctx, fx, sink - 14.5, 9.6, 6, pose);
-  if (pose.mood !== 'dead') drawBrows(ctx, fx, sink - 20.5, 9.6, 6.4, 3, 4);
+// 毎フレーム縮めて貼らないように、盤面で使う大きさに焼いておく
+function shrunk(set, size) {
+  const small = (sprite) => makeSprite(SMALL_SCALE, sprite.halfW * size, sprite.halfH * size, (ctx) => drawSprite(ctx, sprite, 0, 0, size));
+  const deep = (value) => (Array.isArray(value) ? value.map(deep) : small(value));
+  return { walk: deep(set.walk), hit: deep(set.hit), white: deep(set.white), dead: deep(set.dead) };
 }
 
 function createMonsterSprites(scale) {
@@ -523,6 +480,8 @@ function createMonsterSprites(scale) {
       set.white.push(set.hit[damage].map((sprite) => tinted(sprite, COLOR.white)));
       set.dead.push(paint('dead', FACING.down, 1, damage));
     }
+    const size = fieldSizeOf(kind);
+    set.field = size < 1 ? shrunk(set, size) : set;
     monsters[kind] = set;
   }
   return monsters;
@@ -905,18 +864,7 @@ function createEffectSprites(scale, field) {
       chip([[-5, 1], [-1, -4], [5, 0], [0, 4]], '#5f4a3c'),
     ],
     shellChip: chip([[-6, 0], [-2, -6], [5, -4], [6, 3], [-1, 6]], GANKO_SHELL),
-    armorPlate: makeSprite(scale, 24, 8, (ctx) => {
-      toon(ctx, boxPath(-20, -4.7, 40, 9.4, 3), COLOR.steel, { depth: 1.9, light: 0.7 });
-      for (const side of [-1, 1]) fillShape(ctx, ellipsePath(side * 16, 0, 1.3, 1.3), COLOR.steelLight);
-    }),
-    horn: makeSprite(scale, 16, 16, (ctx) => {
-      const horn = new Path2D();
-      horn.moveTo(-12, 10);
-      horn.quadraticCurveTo(6, 6, 10, -13);
-      horn.quadraticCurveTo(17, 10, -6, 14);
-      horn.closePath();
-      toon(ctx, horn, COLOR.bone);
-    }),
+    iceShard: makeSprite(scale, 8, 8, (ctx) => toon(ctx, polygonPath([[0, -7], [4, 1], [0, 6], [-3, 0]]), '#bfefff', { depth: 1, line: 1.2 })),
     blobs: Object.fromEntries(Object.entries(MONSTER_LOOKS).map(([kind, look]) => [kind, makeSprite(scale, 8, 8, (ctx) => {
       toon(ctx, ellipsePath(0, 0, 6, 6), look.color, { depth: 1.8, line: 1.6 });
       glint(ctx, -2.2, -2.6, 1.5, 0.9);
@@ -1029,7 +977,22 @@ export function drawMissile(ctx, sprites, x, y, vx, vy, frame) {
   ctx.restore();
 }
 
+const tagCache = new Map();
+
+// 値札は文字を含めて 1 枚の画像にためる
 export function drawPriceTag(ctx, sprites, x, y, cost, affordable, denied) {
+  const key = `${cost}/${affordable}/${denied}`;
+  let tag = tagCache.get(key);
+  if (!tag) {
+    tag = makeSprite(SMALL_SCALE, TAG_HALF_W, TAG_HALF_H, (c) => paintPriceTag(c, sprites, cost, affordable, denied));
+    tagCache.set(key, tag);
+  }
+  drawSprite(ctx, tag, x, y);
+}
+
+function paintPriceTag(ctx, sprites, cost, affordable, denied) {
+  const x = 0;
+  const y = 0;
   drawSprite(ctx, denied ? sprites.tagDenied : sprites.tag, x, y);
   drawSprite(ctx, sprites.coins[0], x - 10.5, y, 0.8);
   ctx.font = TAG_FONT;

@@ -12,70 +12,147 @@ export const PATH = [
   { x: 180, y: 560 },
 ];
 
-export const FORT = { x: 180, y: 560, hp: 10 };
+export const FORT = { x: 180, y: 560, hp: 50 };
 
 // 並びはボットが建てる順。先頭は初回の案内で光らせる、道の入口に近い台座
 export const PADS = [
-  { x: 125, y: 70, tower: 'missile' },
-  { x: 230, y: 330, tower: 'missile' },
-  { x: 240, y: 460, tower: 'missile' },
-  { x: 230, y: 180, tower: 'missile' },
-  { x: 120, y: 360, tower: 'missile' },
-  { x: 130, y: 210, tower: 'missile' },
-  { x: 120, y: 480, tower: 'missile' },
+  { x: 125, y: 70 },
+  { x: 230, y: 330 },
+  { x: 240, y: 460 },
+  { x: 230, y: 180 },
+  { x: 120, y: 360 },
+  { x: 130, y: 210 },
+  { x: 120, y: 480 },
 ];
 
 // speed は px/秒。resist は押し戻しを打ち消す割合
 export const MONSTERS = {
-  tokoru: { name: 'トコル', r: 11, hp: 10, speed: 56, coins: 3, leak: 1, resist: 0 },
-  ganko: { name: 'ガンコ', r: 15, hp: 45, speed: 40, coins: 7, leak: 2, resist: 0.7 },
-  pukaru: { name: 'プカル', r: 12, hp: 8, speed: 76, coins: 4, leak: 1, resist: 0, flying: true },
-  barara: { name: 'バララ', r: 14, hp: 24, speed: 50, coins: 6, leak: 2, resist: 0.3, splitInto: 'chibirara', splitCount: 3 },
-  chibirara: { name: 'チビララ', r: 7, hp: 8, speed: 66, coins: 1, leak: 1, resist: 0 },
-  shuba: { name: 'シュバ', r: 10, hp: 16, speed: 149, coins: 5, leak: 1, resist: 0.2, chargeTicks: 60, dashTicks: 42 },
-  // leak が 'all' のものは、砦に着いた時点で負け
-  dosugon: { name: 'ドスゴン', r: 34, hp: 1300, speed: 30, coins: 70, leak: 'all', resist: 0.95, boss: true },
+  tokoru: { name: 'トコル', r: 7, hp: 10, speed: 112, coins: 3, leak: 1, resist: 0 },
+  ganko: { name: 'ガンコ', r: 10, hp: 45, speed: 80, coins: 7, leak: 2, resist: 0.7, armored: true },
+  pukaru: { name: 'プカル', r: 7, hp: 8, speed: 152, coins: 4, leak: 1, resist: 0, flying: true },
+  barara: { name: 'バララ', r: 9, hp: 24, speed: 100, coins: 6, leak: 2, resist: 0.3, splitInto: 'chibirara', splitCount: 3 },
+  chibirara: { name: 'チビララ', r: 5, hp: 8, speed: 132, coins: 1, leak: 1, resist: 0 },
+  shuba: { name: 'シュバ', r: 6, hp: 16, speed: 298, coins: 5, leak: 1, resist: 0.2, chargeTicks: 60, dashTicks: 42 },
 };
 
+// levels[0].cost は、その種類の最初の値段。並びは解放の順
 export const TOWERS = {
   missile: {
     name: 'ミサイル砲',
+    summary: '追いかけて爆発する',
     levels: [
       { cost: 50, damage: 10, blast: 34, interval: 83, range: 115, tubes: 1 },
       { cost: 80, damage: 13, blast: 40, interval: 83, range: 120, tubes: 2 },
       { cost: 160, damage: 16, blast: 48, interval: 83, range: 125, tubes: 4 },
     ],
   },
+  // armored の敵へのダメージは armorScale 倍
+  scatter: {
+    name: 'バラマキ砲',
+    summary: '小さい弾を連射する',
+    armorScale: 0.5,
+    // 弾が貫く線の、敵の半径に足す幅
+    lineWidth: 4,
+    levels: [
+      { cost: 50, damage: 9, interval: 8, range: 100, shots: 1 },
+      { cost: 80, damage: 9, interval: 8, range: 105, shots: 2 },
+      { cost: 160, damage: 12, interval: 7, range: 110, shots: 3 },
+    ],
+  },
+  frost: {
+    name: 'コオリ砲',
+    summary: '冷やして、もろくする',
+    // 冷えた敵が受ける全部のダメージの倍率
+    chillScale: 1.8,
+    volleyRadius: 0.15,
+    levels: [
+      { cost: 60, damage: 12, interval: 66, range: 100, radius: 60, slow: 0.45, slowTicks: 90 },
+      { cost: 80, damage: 16, interval: 62, range: 105, radius: 66, slow: 0.55, slowTicks: 96 },
+      { cost: 160, damage: 22, interval: 58, range: 110, radius: 74, slow: 0.65, slowTicks: 108 },
+    ],
+  },
+  bolt: {
+    name: 'イナズマ塔',
+    summary: '硬い敵の HP を削る',
+    armorScale: 0.5,
+    levels: [
+      { cost: 70, damage: 36, interval: 50, range: 105, jumps: 7, hpShare: 0.2 },
+      { cost: 90, damage: 46, interval: 46, range: 110, jumps: 9, hpShare: 0.23 },
+      { cost: 170, damage: 60, interval: 42, range: 120, jumps: 12, hpShare: 0.26 },
+    ],
+  },
+  mine: {
+    name: 'ジライ工房',
+    summary: '道に地雷を置く',
+    volleyRate: 0.2,
+    levels: [
+      { cost: 60, damage: 90, blast: 36, interval: 95, range: 100, max: 3 },
+      { cost: 80, damage: 120, blast: 42, interval: 88, range: 105, max: 4 },
+      { cost: 160, damage: 165, blast: 50, interval: 80, range: 110, max: 5 },
+    ],
+  },
+  mortar: {
+    name: 'オオヅツ',
+    summary: '遠くへ大爆発を撃つ',
+    volleyRate: 0.5,
+    levels: [
+      { cost: 90, damage: 75, blast: 55, interval: 180, range: 230, flight: 60 },
+      { cost: 110, damage: 105, blast: 62, interval: 170, range: 250, flight: 60 },
+      { cost: 200, damage: 145, blast: 72, interval: 160, range: 270, flight: 60 },
+    ],
+  },
 };
+
+export const BOLT_JUMP_RANGE = 60;
+export const MINE_SPACING = 30;
+export const MINE_CLOSE_SPACING = 8;
+// 「二枚仕掛け」で、置く数と上限に足す倍数
+export const MINE_CARD_EXTRA = 1;
+export const MINE_TRIGGER = 6;
+
+// need は、たまるまでに倒す数（1 体の重みが 1 のとき）
+export const SKILLS = {
+  airstrike: { name: '空爆', summary: '道に爆弾が続けて落ちる', need: 30, damage: 25, blast: 44, count: 5, spacing: 40, firstTicks: 20, gapTicks: 8 },
+  freeze: { name: 'カチコチ波', summary: '全部の敵を止める', need: 40, ticks: 180 },
+  meteor: { name: 'メテオ', summary: '広い範囲を吹き飛ばす', need: 70, damage: 90, blast: 100, ticks: 48 },
+};
+
+// こなごな：止まった敵が、大きい爆発から受けるダメージの倍率
+export const CRUMBLE = { scale: 2, kinds: ['bomb', 'meteor', 'mortar'] };
 
 export const BUILD_COST_STEP = 25;
 // これより上は画面の端で体が切れるので撃たない
 export const AIM_MIN_Y = 40;
 
-// gap は同じ組の出る間隔、delay はウェーブ開始からの待ち（どちらも秒）
-const group = (kind, count, gap, delay = 0) => ({ kind, count, gap, delay });
+// span は同じ組が出終わるまで、delay はウェーブ開始からの待ち（どちらも秒）
+const group = (kind, count, span, delay = 0) => ({ kind, count, span, delay });
 
 const points = (list) => list.map(([x, y]) => ({ x, y }));
-const padsAt = (list) => list.map(([x, y]) => ({ x, y, tower: 'missile' }));
+const padsAt = (list) => list.map(([x, y]) => ({ x, y }));
 
+// 敵の HP は hpRate 倍。ウェーブが進むほど硬くなり、最後のウェーブで (1 + hpRamp) 倍
+// speedRate は敵の進む速さの倍率。coreRate は、与えたダメージの平方根に掛けるコアの量。pay はウェーブ 1 つ分の歯車とジェム
 export const STAGES = [
   {
     name: '夕暮れの野原',
     path: PATH,
     pads: PADS,
-    startCoins: 80,
-    hpRate: 1.24,
-    coresPerKill: 0.134,
-    clearCores: 20,
+    startCoins: 120,
+    hpRate: 0.3,
+    hpRamp: 8,
+    worthRate: 1.4,
+    speedRate: 1,
+    coreRate: 0.66,
+    pay: 1,
     waves: [
-      [group('tokoru', 6, 1.2)],
-      [group('tokoru', 30, 0.28)],
-      [group('tokoru', 8, 0.28), group('ganko', 3, 1, 2)],
-      [group('tokoru', 11, 0.24), group('pukaru', 6, 0.48, 2)],
-      [group('barara', 7, 0.56), group('ganko', 4, 0.8, 3)],
-      [group('shuba', 20, 0.4), group('tokoru', 41, 0.2, 2), group('pukaru', 13, 0.4, 5)],
-      [group('ganko', 27, 0.56), group('barara', 27, 0.48, 3), group('pukaru', 27, 0.32, 6)],
-      [group('dosugon', 1, 1), group('tokoru', 67, 0.2, 2), group('shuba', 27, 0.4, 5), group('barara', 17, 0.6, 8)],
+      [group('tokoru', 20, 7)],
+      [group('tokoru', 45, 7)],
+      [group('tokoru', 45, 7), group('ganko', 4, 4, 2)],
+      [group('tokoru', 60, 7), group('pukaru', 10, 4, 2)],
+      [group('tokoru', 190, 6), group('barara', 5, 5), group('ganko', 4, 4, 2)],
+      [group('tokoru', 210, 6), group('shuba', 16, 6), group('pukaru', 12, 4, 3)],
+      [group('tokoru', 200, 6), group('ganko', 14, 7), group('barara', 10, 6, 2), group('pukaru', 14, 5, 3)],
+      [group('tokoru', 330, 7), group('shuba', 30, 7, 1), group('barara', 14, 7, 1)],
     ],
   },
   {
@@ -83,18 +160,20 @@ export const STAGES = [
     path: points([[290, -30], [290, 210], [70, 210], [70, 360], [290, 360], [290, 470], [180, 470], [180, 560]]),
     pads: padsAt([[235, 80], [230, 275], [235, 415], [130, 155], [125, 285], [235, 150], [120, 420]]),
     startCoins: 60,
-    hpRate: 3.58,
-    coresPerKill: 0.165,
-    clearCores: 56,
+    hpRate: 0.7,
+    hpRamp: 60,
+    speedRate: 1,
+    coreRate: 0.6,
+    pay: 2,
     waves: [
-      [group('tokoru', 8, 1)],
-      [group('tokoru', 30, 0.28)],
-      [group('tokoru', 21, 0.28), group('shuba', 12, 0.4, 2)],
-      [group('shuba', 12, 0.35), group('tokoru', 12, 0.24, 2)],
-      [group('ganko', 3, 0.8), group('shuba', 7, 0.35, 3)],
-      [group('shuba', 29, 0.3), group('tokoru', 34, 0.2, 2), group('pukaru', 11, 0.4, 5)],
-      [group('barara', 23, 0.5), group('shuba', 38, 0.32, 3), group('ganko', 15, 0.6, 5)],
-      [group('dosugon', 1, 1), group('tokoru', 52, 0.2, 2), group('shuba', 42, 0.35, 5), group('barara', 13, 0.6, 8)],
+      [group('tokoru', 45, 7)],
+      [group('tokoru', 90, 7)],
+      [group('tokoru', 100, 7), group('shuba', 14, 5, 2)],
+      [group('tokoru', 130, 6), group('shuba', 20, 6, 1)],
+      [group('tokoru', 130, 6), group('shuba', 30, 5, 2), group('ganko', 10, 5, 3)],
+      [group('tokoru', 160, 7), group('shuba', 45, 7, 1), group('pukaru', 24, 5, 3)],
+      [group('tokoru', 120, 8), group('shuba', 50, 8, 1), group('barara', 18, 7, 2), group('ganko', 20, 7, 2)],
+      [group('tokoru', 240, 8), group('shuba', 80, 8, 1), group('barara', 20, 8, 1)],
     ],
   },
   {
@@ -102,18 +181,20 @@ export const STAGES = [
     path: points([[60, -30], [60, 260], [180, 260], [180, 130], [300, 130], [300, 430], [180, 430], [180, 560]]),
     pads: padsAt([[115, 70], [240, 320], [235, 485], [240, 190], [120, 200], [120, 320], [240, 75]]),
     startCoins: 60,
-    hpRate: 11.7,
-    coresPerKill: 0.145,
-    clearCores: 50,
+    hpRate: 4.6,
+    hpRamp: 42,
+    speedRate: 1,
+    coreRate: 0.8,
+    pay: 3,
     waves: [
-      [group('tokoru', 8, 1)],
-      [group('tokoru', 30, 0.28)],
-      [group('tokoru', 22, 0.28), group('ganko', 13, 0.8, 2)],
-      [group('ganko', 8, 0.7), group('pukaru', 6, 0.48, 2), group('tokoru', 8, 0.24, 4)],
-      [group('ganko', 24, 0.6), group('barara', 14, 0.6, 3)],
-      [group('ganko', 27, 0.6), group('shuba', 24, 0.4, 2), group('tokoru', 59, 0.2, 4)],
-      [group('ganko', 47, 0.45), group('barara', 25, 0.5, 3), group('pukaru', 25, 0.32, 6)],
-      [group('dosugon', 1, 1), group('tokoru', 38, 0.2, 2), group('ganko', 20, 0.6, 3), group('barara', 10, 0.6, 8)],
+      [group('tokoru', 50, 7)],
+      [group('tokoru', 105, 7)],
+      [group('tokoru', 90, 7), group('ganko', 20, 6, 1)],
+      [group('tokoru', 80, 7), group('ganko', 25, 6, 1), group('pukaru', 20, 5, 2)],
+      [group('tokoru', 80, 7), group('ganko', 35, 7, 1), group('barara', 14, 6, 2)],
+      [group('tokoru', 115, 8), group('ganko', 40, 7, 1), group('shuba', 30, 6, 2)],
+      [group('tokoru', 80, 8), group('ganko', 60, 8), group('barara', 20, 7, 2), group('pukaru', 30, 5, 4)],
+      [group('tokoru', 195, 9), group('ganko', 60, 8, 1), group('barara', 20, 8, 1)],
     ],
   },
   {
@@ -121,46 +202,69 @@ export const STAGES = [
     path: points([[300, -30], [300, 90], [60, 90], [60, 205], [300, 205], [300, 320], [180, 320], [180, 560]]),
     pads: padsAt([[245, 35], [240, 262], [235, 390], [120, 147], [125, 262], [230, 147], [125, 390]]),
     startCoins: 60,
-    hpRate: 12.6,
-    coresPerKill: 0.187,
-    clearCores: 51,
+    hpRate: 13.5,
+    hpRamp: 38,
+    speedRate: 1,
+    coreRate: 1.6,
+    pay: 6,
     waves: [
-      [group('tokoru', 8, 1)],
-      [group('tokoru', 30, 0.28)],
-      [group('tokoru', 8, 0.28), group('pukaru', 8, 0.48, 2)],
-      [group('pukaru', 14, 0.35), group('tokoru', 9, 0.24, 2)],
-      [group('barara', 8, 0.56), group('pukaru', 13, 0.4, 3)],
-      [group('pukaru', 31, 0.3), group('tokoru', 37, 0.2, 2), group('shuba', 12, 0.4, 5)],
-      [group('ganko', 20, 0.56), group('pukaru', 36, 0.3, 3), group('barara', 18, 0.5, 6)],
-      [group('dosugon', 1, 1), group('tokoru', 58, 0.2, 2), group('pukaru', 43, 0.32, 5), group('ganko', 14, 0.8, 8)],
+      [group('tokoru', 60, 7)],
+      [group('tokoru', 125, 7)],
+      [group('tokoru', 110, 7), group('pukaru', 20, 5, 2)],
+      [group('tokoru', 120, 7), group('pukaru', 26, 6, 1)],
+      [group('tokoru', 115, 7), group('pukaru', 25, 6, 1), group('barara', 14, 6, 2)],
+      [group('tokoru', 155, 8), group('pukaru', 42, 7, 1), group('shuba', 35, 6, 2)],
+      [group('tokoru', 130, 8), group('pukaru', 50, 7, 1), group('ganko', 40, 7, 1), group('barara', 18, 7, 2)],
+      [group('tokoru', 275, 9), group('pukaru', 70, 8, 1), group('ganko', 40, 8, 1)],
     ],
   },
   {
     name: '火口のふち',
     path: points([[180, -30], [180, 70], [300, 70], [300, 200], [60, 200], [60, 340], [300, 340], [300, 450], [180, 450], [180, 560]]),
     pads: padsAt([[125, 50], [235, 265], [240, 395], [240, 130], [120, 270], [125, 145], [120, 400]]),
-    startCoins: 60,
-    hpRate: 27,
-    coresPerKill: 0.122,
-    clearCores: 0,
+    startCoins: 110,
+    hpRate: 42,
+    hpRamp: 64,
+    speedRate: 1,
+    coreRate: 1.9,
+    pay: 9,
     waves: [
-      [group('tokoru', 8, 1)],
-      [group('tokoru', 32, 0.28)],
-      [group('barara', 13, 0.6), group('tokoru', 23, 0.24, 2)],
-      [group('barara', 17, 0.5), group('pukaru', 15, 0.48, 2), group('shuba', 11, 0.4, 4)],
-      [group('barara', 21, 0.45), group('ganko', 12, 0.8, 3)],
-      [group('barara', 12, 0.5), group('shuba', 12, 0.4, 2), group('tokoru', 18, 0.2, 3), group('pukaru', 9, 0.4, 6)],
-      [group('barara', 37, 0.4), group('ganko', 29, 0.56, 3), group('pukaru', 26, 0.32, 6)],
-      [group('dosugon', 1, 1), group('barara', 17, 0.45, 2), group('tokoru', 24, 0.2, 2), group('shuba', 13, 0.4, 5), group('ganko', 8, 0.6, 7), group('pukaru', 9, 0.32, 9)],
+      [group('tokoru', 70, 7)],
+      [group('tokoru', 145, 7)],
+      [group('tokoru', 100, 7), group('barara', 18, 6, 1)],
+      [group('tokoru', 105, 7), group('barara', 20, 6, 1), group('pukaru', 20, 5, 2), group('shuba', 25, 5, 2)],
+      [group('tokoru', 100, 7), group('barara', 28, 7), group('ganko', 25, 6, 1)],
+      [group('tokoru', 135, 8), group('barara', 24, 7), group('shuba', 45, 6, 2), group('pukaru', 20, 5, 3)],
+      [group('tokoru', 115, 8), group('barara', 40, 8), group('ganko', 50, 7, 1), group('pukaru', 35, 6, 3)],
+      [group('tokoru', 240, 9), group('barara', 40, 8), group('shuba', 60, 7, 1), group('ganko', 40, 7, 2), group('pukaru', 30, 6, 3)],
     ],
   },
 ];
 
 export const WAVE_FIRST_SEC = 1;
-export const WAVE_INTERVAL_SEC = 13;
-export const WAVE_CLEAR_DELAY_SEC = 2;
+export const WAVE_INTERVAL_SEC = 10;
+export const WAVE_CLEAR_DELAY_SEC = 0.5;
 
-export const LIMITS = { monsters: 80, missiles: 64, chains: 32 };
+// どの台座もジライ工房で「二枚仕掛け」を取った数
+const MAX_MINES = Math.max(...STAGES.map((stage) => stage.pads.length))
+  * Math.max(...TOWERS.mine.levels.map((level) => level.max)) * (1 + MINE_CARD_EXTRA);
+// 同時に出る敵の数。ほかの上限もここから決まる
+export const CROWD = 400;
+// 残りは設置物とスキルのために空けておく
+export const CARD_FALLS = Math.ceil(CROWD / 8);
+export const LIMITS = { monsters: CROWD, missiles: 64, chains: Math.ceil(CROWD / 4), mines: MAX_MINES, falls: 48 + CARD_FALLS, zapPoints: 20 };
+
+const bodies = ({ kind, count }) => count * (1 + (MONSTERS[kind].splitCount ?? 0));
+export const totalOf = (stage) => stage.waves.flat().reduce((sum, item) => sum + bodies(item), 0);
+// 1 体の重み。数が増えても、1 回の防衛でもらえるコインとスキルの回数を変えない
+const WORTH_TOTAL = 340;
+for (const stage of STAGES) stage.worth = (WORTH_TOTAL * (stage.worthRate ?? 1)) / totalOf(stage);
+
+export const CURRENCIES = [
+  { id: 'cores', name: 'コア', how: '攻撃を当てる' },
+  { id: 'gears', name: '歯車', how: 'ウェーブを持ちこたえる' },
+  { id: 'gems', name: 'ジェム', how: '1 体も通さずウェーブを終える' },
+];
 
 // 早い負けでも根の研究が買える数
 export const MIN_CORES = 10;

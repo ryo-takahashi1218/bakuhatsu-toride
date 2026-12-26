@@ -14,8 +14,16 @@ function researchOf(research) {
 
 export function normalizeSave(data) {
   return {
-    guides: { build: data?.guides?.build === true, upgrade: data?.guides?.upgrade === true },
+    guides: {
+      build: data?.guides?.build === true,
+      upgrade: data?.guides?.upgrade === true,
+      // あとから足した案内は、済んだときだけ持つ
+      ...(data?.guides?.tray === true && { tray: true }),
+      ...(data?.guides?.skill === true && { skill: true }),
+    },
     cores: countOf(data?.cores, Number.MAX_SAFE_INTEGER),
+    gears: countOf(data?.gears, Number.MAX_SAFE_INTEGER),
+    gems: countOf(data?.gems, Number.MAX_SAFE_INTEGER),
     research: researchOf(data?.research),
     cleared: countOf(data?.cleared, STAGES.length),
     played: data?.played === true,

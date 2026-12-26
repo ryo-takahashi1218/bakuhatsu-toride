@@ -28,7 +28,10 @@ function turret(ctx, sprites, level, x, y, angle, size) {
 
 export function drawTitleArt(canvas, sprites) {
   const ctx = prepare(canvas);
-  monster(ctx, sprites, 'dosugon', 180, 66, 1.35);
+  // 後ろから押し寄せる小さな群れ
+  for (const [kind, x, y] of [['tokoru', 150, 40], ['chibirara', 184, 26], ['shuba', 214, 44], ['chibirara', 140, 72], ['tokoru', 196, 68], ['barara', 168, 86], ['chibirara', 222, 80], ['tokoru', 120, 46], ['chibirara', 250, 52]]) {
+    monster(ctx, sprites, kind, x, y, 1.1);
+  }
   monster(ctx, sprites, 'ganko', 72, 82, 1.5, FACING.right);
   monster(ctx, sprites, 'barara', 290, 84, 1.5, FACING.left);
   monster(ctx, sprites, 'pukaru', 42, 30, 1.3);
@@ -47,5 +50,23 @@ export function drawResultArt(canvas, sprites, won) {
   const ctx = prepare(canvas);
   const x = Number(canvas.dataset.w) / 2;
   if (won) turret(ctx, sprites, 3, x, 46, UP, 1.6);
-  else monster(ctx, sprites, 'dosugon', x, 34, 0.75);
+  else {
+    for (const [kind, dx, y] of [['chibirara', -46, 26], ['tokoru', 34, 24], ['barara', -20, 38], ['shuba', 52, 40], ['tokoru', 6, 34]]) monster(ctx, sprites, kind, x + dx, y, 1.2);
+  }
+}
+
+// canvas の data-w の大きさいっぱいに、絵を 1 枚置く
+export function drawIcon(canvas, sprite) {
+  const ctx = prepare(canvas);
+  const size = Number(canvas.dataset.w);
+  drawSprite(ctx, sprite, size / 2, size / 2, size / (2 * Math.max(sprite.halfW, sprite.halfH)));
+}
+
+export function iconCanvas(sprite, size, className = 'icon') {
+  const canvas = document.createElement('canvas');
+  canvas.className = className;
+  canvas.dataset.w = canvas.dataset.h = size;
+  canvas.setAttribute('aria-hidden', 'true');
+  drawIcon(canvas, sprite);
+  return canvas;
 }

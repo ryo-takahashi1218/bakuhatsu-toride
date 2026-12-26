@@ -4,6 +4,7 @@ import {
   drawFxAir, drawFxGround, drawFxScreen, drawFxShadows, drawJoltedFort, drawMonsterShadows, drawMonsters, drawPad,
   drawTower, shakeOf,
 } from './fx.js';
+import { drawExtraAir, drawExtraGround } from './fx-unlocks.js';
 import { drawBackground, drawMissile } from './sprites.js';
 
 const MAX_PIXEL_RATIO = 2;
@@ -14,14 +15,19 @@ export function createRenderer(canvas, sprites) {
   const costs = new Int16Array(Math.max(...STAGES.map((stage) => stage.pads.length)));
   let pricedRun = null;
   let pricedLevels = -1;
+  let pricedType = '';
+  // 背の高い設置物が、下の台座の設置物を隠さない順
+  let padOrder = [];
 
-  function updateCosts(run) {
+  function updateCosts(run, type) {
     let levels = 0;
     for (let pad = 0; pad < run.stage.pads.length; pad++) levels += run.towers[pad]?.level ?? 0;
-    if (run === pricedRun && levels === pricedLevels) return;
+    if (run === pricedRun && levels === pricedLevels && type === pricedType) return;
+    if (run !== pricedRun) padOrder = run.stage.pads.map((_, pad) => pad).sort((a, b) => run.stage.pads[a].y - run.stage.pads[b].y);
     pricedRun = run;
     pricedLevels = levels;
-    for (let pad = 0; pad < run.stage.pads.length; pad++) costs[pad] = padAction(run, pad)?.cost ?? 0;
+    pricedType = type;
+    for (let pad = 0; pad < run.stage.pads.length; pad++) costs[pad] = padAction(run, pad, type)?.cost ?? 0;
   }
 
   function drawEmptyPads(fx, run, spotPad) {
@@ -33,9 +39,9 @@ export function createRenderer(canvas, sprites) {
   }
 
   function drawTowers(fx, run) {
-    for (let pad = 0; pad < run.stage.pads.length; pad++) {
+    for (const pad of padOrder) {
       const tower = run.towers[pad];
-      if (tower) drawTower(ctx, fx, pad, tower.level, tower.angle, costs[pad], run.coins >= costs[pad]);
+      if (tower) drawTower(ctx, fx, pad, tower.level, tower.angle, costs[pad], run.coins >= costs[pad], tower.type);
     }
   }
 
@@ -47,8 +53,8 @@ export function createRenderer(canvas, sprites) {
   }
 
   // spotPad が 0 以上なら、その空き台座だけを光らせる
-  function draw(run, fx, spotPad = -1) {
-    updateCosts(run);
+  function draw(run, fx, spotPad = -1, buildType = 'missile') {
+    updateCosts(run, buildType);
     const shake = shakeOf(fx);
     // 揺れでできる隙間に前のコマが残らないよう、揺らす前にも背景を描く
     drawBackground(ctx, sprites);
@@ -56,6 +62,7 @@ export function createRenderer(canvas, sprites) {
     ctx.translate(shake.x, shake.y);
     drawBackground(ctx, sprites);
     drawFxGround(ctx, fx);
+    drawExtraGround(ctx, fx, run);
     drawEmptyPads(fx, run, spotPad);
     drawJoltedFort(ctx, fx, FORT.x, FORT.y, run.fort.hp, run.fort.maxHp);
     drawMonsterShadows(ctx, fx, run.monsters);
@@ -65,6 +72,7 @@ export function createRenderer(canvas, sprites) {
     drawMonsters(ctx, fx, run.monsters, true);
     // 決着後はシミュレーションが止まるので、描くと空中で静止して見える
     if (!run.ended) drawMissiles(fx, run.missiles);
+    drawExtraAir(ctx, fx, run);
     drawFxAir(ctx, fx);
     ctx.restore();
     drawFxScreen(ctx, fx);

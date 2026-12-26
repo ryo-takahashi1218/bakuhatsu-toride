@@ -1,8 +1,9 @@
-import { FORT, LIMITS, MONSTERS } from '../sim/data.js';
+import { FORT, LIMITS } from '../sim/data.js';
 import {
-  blowAway, bossArrive, breachFort, dropCoins, dropTower, explode, fellBoss, flinch, forgetSlot, launch, refuseTap, showBanner,
+  blowAway, breachFort, countKill, dropCoins, dropTower, explode, flinch, forgetSlot, launch, refuseTap, shatterIce, showBanner, startFinale,
   splitOut, upgradeTower,
 } from './fx.js';
+import { flavorExplosion, showUnlockEvent } from './fx-unlocks.js';
 import { TURRET_LIFT } from './sprites.js';
 
 const MUZZLE_REACH = 20;
@@ -10,9 +11,9 @@ const MUZZLE_REACH = 20;
 // 分かれた子が親の slot を使い回すので、倒れた位置は別に覚える
 const fellX = new Float32Array(LIMITS.monsters);
 const fellY = new Float32Array(LIMITS.monsters);
+const lastKill = { x: 0, y: 0 };
 
 export function showEvents(fx, run, events) {
-  let bossCoin = false;
   for (let i = 0; i < events.length; i++) {
     const event = events[i];
     switch (event.type) {
@@ -31,6 +32,7 @@ export function showEvents(fx, run, events) {
       }
       case 'explode':
         explode(fx, event.x, event.y, event.r, event.power);
+        flavorExplosion(fx, event.kind, event.x, event.y, event.r);
         break;
       case 'hit':
         if (!event.killed) {
@@ -39,27 +41,25 @@ export function showEvents(fx, run, events) {
         }
         fellX[event.slot] = event.x;
         fellY[event.slot] = event.y;
-        if (MONSTERS[event.kind].boss) {
-          fellBoss(fx, event.kind, event.x, event.y);
-          // ボスのコインは fellBoss が出す
-          bossCoin = true;
-        } else {
-          blowAway(fx, event.kind, event.x, event.y, event.dx, event.dy);
-        }
+        lastKill.x = event.x;
+        lastKill.y = event.y;
+        countKill(fx);
+        blowAway(fx, event.kind, event.x, event.y, event.dx, event.dy, event.blast === true);
+        if (event.crumbled) shatterIce(fx, event.x, event.y);
         break;
       case 'coin':
-        if (bossCoin) bossCoin = false;
-        else dropCoins(fx, event.x, event.y, event.amount);
+        dropCoins(fx, event.x, event.y, event.amount);
         break;
+      case 'end': {
+        const { x, y } = event.won ? lastKill : FORT;
+        startFinale(fx, { won: event.won, x, y, path: run.stage.path, monsters: run.monsters });
+        break;
+      }
       case 'leak':
         breachFort(fx, FORT.x, FORT.y);
         break;
       case 'wave':
-        showBanner(fx, `ウェーブ ${event.index + 1}`, false);
-        break;
-      case 'boss':
-        bossArrive(fx);
-        showBanner(fx, `ボス ${MONSTERS[run.monsters[event.slot].kind].name}`, true);
+        showBanner(fx, `ウェーブ ${event.index + 1}`);
         break;
       case 'build':
         dropTower(fx, event.pad);
@@ -70,6 +70,8 @@ export function showEvents(fx, run, events) {
       case 'denied':
         refuseTap(fx, event.pad);
         break;
+      default:
+        showUnlockEvent(fx, run, event);
     }
   }
 }

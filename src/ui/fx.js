@@ -1,9 +1,11 @@
+import { MONSTERS } from '../sim/data.js';
 import {
-  EFFECT_RADIUS, MONSTER_LOOKS, TURRET_LIFT, UI_FONT, WALK_STEPS, createRandom, damageStageOf, drawFort, drawPriceTag,
+  EFFECT_RADIUS, MONSTER_LOOKS, TURRET_LIFT, UI_FONT, WALK_STEPS, createRandom, damageStageOf, drawFort, drawPriceTag, fieldSizeOf,
   drawShadow, drawSprite, drawTurnedSprite, facingOf,
 } from './sprites.js';
+import { bodyFit, drawChill } from './fx-unlocks.js';
 
-export const FX_LIMITS = { particles: 700, corpses: 60, coins: 120, scorches: 40 };
+export const FX_LIMITS = { particles: 700, corpses: 60, coins: 40, scorches: 40 };
 // これを超えたら、煙の尾などの飾りを出さず、爆発の粒子に場所を残す
 const TRAIL_LIMIT = 460;
 
@@ -28,13 +30,37 @@ const WHITEOUT_ALPHA = 0.25;
 
 const HURT_FRAMES = 14;
 const WHITE_FRAMES = 4;
+// 大勢が重なると白い塊になるので薄くする
+const WHITE_ALPHA = { base: 0.15, fade: 0.25 };
+// これより上の敵は、同じ行にまとめて描く
+const ROW_TOP = 50;
+const ROWS = 700;
+const rowHead = new Int16Array(ROWS);
 const HOP_FRAMES = 12;
 const HOP_HEIGHT = 6;
 const SPLIT_FRAMES = 22;
 const SPLIT_HEIGHT = 20;
+// 決着の一掃。輪の広がる速さと、1 フレームに吹き飛ばす数（敵が多くても重くしない）
+const FINALE_FRAMES = 60;
+const FINALE_RADIUS = 60;
+const SWEEP_SPEED = 16;
+const SWEEP_PER_FRAME = 16;
+const FIREWORK_GAP = 6;
+const FORT_BLASTS = 4;
+const ICE_SHARDS = 5;
+// 連続撃破。この時間のうちに次を倒すと続き、少ない数は出さない
+const COMBO_FRAMES = 45;
+const COMBO_SHOW = 10;
+const COMBO_POP_FRAMES = 16;
+const COMBO_MILESTONES = [50, 100, 300];
+const COMBO_COLORS = ['#ffffff', '#ffd23d', '#ff9a2e', '#ff5252'];
+// どのステージも台座は中央寄りなので、右端の、取ったカードより下に 2 段で出す
+const COMBO_X = 6;
+const COMBO_Y = 138;
+const COMBO_LABEL_GAP = 20;
 const HP_BAR_FRAMES = 90;
 const FLY_HEIGHT = 15;
-const STEP_FRAMES = { tokoru: 7, ganko: 10, pukaru: 3, barara: 8, chibirara: 6, shuba: 4, dosugon: 14 };
+const STEP_FRAMES = { tokoru: 7, ganko: 10, pukaru: 3, barara: 8, chibirara: 6, shuba: 4 };
 const AFTERIMAGE_ALPHAS = [0.42, 0.26, 0.13];
 const AFTERIMAGE_GAP = 8;
 
@@ -61,13 +87,6 @@ const GLEAM_FRAMES = 18;
 const REFUSE_FRAMES = 22;
 const FORT_JOLT_FRAMES = 14;
 
-const SLOW_FRAMES = 42;
-const SLOW_PACE = 0.3;
-const BOSS_BLASTS = 6;
-const BOSS_BLAST_GAP = 7;
-const BOSS_FINALE = 46;
-const BOSS_COINS = 30;
-const BOSS_BLAST_RADIUS = 44;
 
 const BANNER_FONT = `900 32px ${UI_FONT}`;
 
@@ -108,17 +127,20 @@ export function createFx({ sprites, field, pads, slots, seed = 1, calm = false, 
     gleamLeft: new Int16Array(pads.length),
     refuseLeft: new Int16Array(pads.length),
     fortJolt: 0,
+    gone: new Uint8Array(slots),
+    finale: { active: false, won: false, x: 0, y: 0, age: 0, path: null, monsters: null },
+    combo: 0,
+    comboLeft: 0,
+    comboPop: 0,
     shakeLeft: 0,
     sinceShake: SHAKE_GAP,
     shake: { x: 0, y: 0 },
     hitStop: 0,
-    slowLeft: 0,
     killsInBlast: 0,
     sinceFlash: FLASH_GAP,
     dangerLeft: 0,
     whiteoutLeft: 0,
-    banner: { text: '', boss: false, left: 0 },
-    boss: { kind: '', x: 0, y: 0, age: 0, active: false },
+    banner: { text: '', left: 0 },
   };
 }
 
@@ -132,11 +154,8 @@ export function setCalm(fx, calm) {
   fx.whiteoutLeft = 0;
 }
 
-// 防衛の進みを掛ける倍率。止め（0）、ボスがやられた直後（0.3）、ふだん（1）
-export function gamePace(fx) {
-  if (fx.hitStop > 0) return 0;
-  return fx.slowLeft > 0 ? SLOW_PACE : 1;
-}
+// 防衛の進みを掛ける倍率。止め（0）か、ふだん（1）
+export const gamePace = (fx) => (fx.hitStop > 0 ? 0 : 1);
 
 export const shakeOf = (fx) => fx.shake;
 
@@ -152,6 +171,8 @@ const dangerAlpha = (fx) => Math.min(1, fx.dangerLeft / (DANGER_FRAMES * 0.6)) *
 export function fxStats(fx) {
   return {
     particles: fx.particleCount,
+    combo: fx.comboLeft > 0 ? fx.combo : 0,
+    swept: fx.gone.reduce((sum, gone) => sum + gone, 0),
     corpses: fx.corpseCount,
     coins: fx.coinCount,
     shakeX: fx.shake.x,
@@ -164,6 +185,7 @@ export function fxStats(fx) {
 
 const between = (fx, low, high) => low + fx.random() * (high - low);
 const pick = (fx, list) => list[Math.floor(fx.random() * list.length)];
+const fieldRadius = (kind) => MONSTER_LOOKS[kind].r * fieldSizeOf(kind);
 
 function addParticle(fx, look, sprite, x, y, vx, vy, life, from, to) {
   let p;
@@ -195,7 +217,7 @@ function addParticle(fx, look, sprite, x, y, vx, vy, life, from, to) {
   return p;
 }
 
-function addPuff(fx, sprites, x, y, radius, life, speed, alpha) {
+export function addPuff(fx, sprites, x, y, radius, life, speed, alpha) {
   const angle = fx.random() * TAU;
   const p = addParticle(fx, LOOK.matter, pick(fx, sprites), x, y, Math.cos(angle) * speed, Math.sin(angle) * speed * 0.6 - speed * 0.4, life, (radius * 0.5) / EFFECT_RADIUS, radius / EFFECT_RADIUS);
   p.drag = 0.94;
@@ -206,13 +228,13 @@ function addPuff(fx, sprites, x, y, radius, life, speed, alpha) {
   return p;
 }
 
-function addGlow(fx, sprite, x, y, radius, life, alpha) {
+export function addGlow(fx, sprite, x, y, radius, life, alpha) {
   const p = addParticle(fx, LOOK.light, sprite, x, y, 0, 0, life, (radius * 0.8) / EFFECT_RADIUS, radius / EFFECT_RADIUS);
   p.alpha = alpha;
   return p;
 }
 
-function addSparks(fx, x, y, count, speed, lift) {
+export function addSparks(fx, x, y, count, speed, lift) {
   for (let i = 0; i < count; i++) {
     const angle = (i / count) * TAU + between(fx, -0.25, 0.25);
     const v = speed * between(fx, 0.55, 1.25);
@@ -223,7 +245,7 @@ function addSparks(fx, x, y, count, speed, lift) {
   }
 }
 
-function addTumbling(fx, look, sprite, x, y, speed, lift, life, size) {
+export function addTumbling(fx, look, sprite, x, y, speed, lift, life, size) {
   const angle = fx.random() * TAU;
   const p = addParticle(fx, look, sprite, x, y, Math.cos(angle) * speed, -between(fx, lift * 0.6, lift), life, size, size);
   p.gravity = GRAVITY * 1.3;
@@ -234,13 +256,13 @@ function addTumbling(fx, look, sprite, x, y, speed, lift, life, size) {
   return p;
 }
 
-function addRing(fx, x, y, from, to, life, width) {
+export function addRing(fx, x, y, from, to, life, width) {
   const p = addParticle(fx, LOOK.ring, null, x, y, 0, 0, life, from, to);
   p.variant = width;
   return p;
 }
 
-function addSparkles(fx, x, y, count, reach) {
+export function addSparkles(fx, x, y, count, reach) {
   for (let i = 0; i < count; i++) {
     const angle = (i / count) * TAU + between(fx, -0.3, 0.3);
     const v = between(fx, 0.6, 1.1) * reach * 0.09;
@@ -342,6 +364,7 @@ export function forgetSlot(fx, slot) {
   fx.shiftX[slot] = 0;
   fx.shiftY[slot] = 0;
   fx.stageSeen[slot] = 0;
+  fx.gone[slot] = 0;
 }
 
 function hop(fx, slot, frames, height) {
@@ -356,22 +379,21 @@ export function flinch(fx, slot, monster) {
   fx.hurtLeft[slot] = HURT_FRAMES;
   fx.whiteLeft[slot] = WHITE_FRAMES;
   fx.barLeft[slot] = HP_BAR_FRAMES;
-  if (monster.kind !== 'dosugon') hop(fx, slot, HOP_FRAMES, HOP_HEIGHT);
+  hop(fx, slot, HOP_FRAMES, HOP_HEIGHT);
   addSparks(fx, monster.x, monster.y - look.r * 0.4, 4, 2.4, 0.8);
 
   const stage = damageStageOf(monster.kind, monster.hp, monster.maxHp);
   for (let lost = fx.stageSeen[slot]; lost < stage; lost++) {
-    if (monster.kind === 'dosugon') addTumbling(fx, LOOK.top, effects.armorPlate, monster.x, monster.y, 2, 5.5, 80, 1);
-    else for (let i = 0; i < 4; i++) addTumbling(fx, LOOK.top, effects.shellChip, monster.x, monster.y - 8, 1.4, 4, 50, between(fx, 0.5, 0.9));
+    for (let i = 0; i < 4; i++) addTumbling(fx, LOOK.top, effects.shellChip, monster.x, monster.y - 8, 1.4, 4, 50, between(fx, 0.5, 0.9));
   }
   fx.stageSeen[slot] = stage;
 }
 
-export function blowAway(fx, kind, x, y, dx, dy) {
+export function blowAway(fx, kind, x, y, dx, dy, byBlast = true) {
   const { effects } = fx.sprites;
-  fx.killsInBlast++;
-  if (fx.killsInBlast === HIT_STOP_KILLS) fx.hitStop = HIT_STOP_FRAMES;
-  addGlow(fx, effects.glowWhite, x, y, MONSTER_LOOKS[kind].r * 1.7, 6, 0.8);
+  // 止めるのは、1 回の爆発でまとめて倒したときだけ
+  if (byBlast && ++fx.killsInBlast === HIT_STOP_KILLS) fx.hitStop = HIT_STOP_FRAMES;
+  addGlow(fx, effects.glowWhite, x, y, fieldRadius(kind) * 1.7, 6, 0.8);
   if (fx.corpseCount === FX_LIMITS.corpses) popCorpse(fx, 0);
 
   const corpse = fx.corpses[fx.corpseCount++];
@@ -396,7 +418,7 @@ export function blowAway(fx, kind, x, y, dx, dy) {
 function popCorpse(fx, index) {
   const { effects } = fx.sprites;
   const corpse = fx.corpses[index];
-  const { r } = MONSTER_LOOKS[corpse.kind];
+  const r = fieldRadius(corpse.kind);
   const { x } = corpse;
   const y = corpse.y - corpse.lift;
   addGlow(fx, effects.glowWhite, x, y, r * 1.5, 6, 0.9);
@@ -457,14 +479,9 @@ export function breachFort(fx, x, y) {
   for (let i = 0; i < 4; i++) addPuff(fx, fx.sprites.effects.dust, x + between(fx, -18, 18), y, 13, 34, 0.8, 0.7);
 }
 
-export function showBanner(fx, text, boss) {
+export function showBanner(fx, text) {
   fx.banner.text = text;
-  fx.banner.boss = boss;
   fx.banner.left = BANNER_FRAMES;
-}
-
-export function bossArrive(fx) {
-  startShake(fx);
 }
 
 export function dropTower(fx, pad) {
@@ -497,37 +514,62 @@ export function refuseTap(fx, pad) {
   fx.refuseLeft[pad] = REFUSE_FRAMES;
 }
 
-export function fellBoss(fx, kind, x, y) {
-  fx.boss.kind = kind;
-  fx.boss.x = x;
-  fx.boss.y = y;
-  fx.boss.age = 0;
-  fx.boss.active = true;
-  fx.slowLeft = SLOW_FRAMES;
+// 凍った敵が大きい爆発で砕けたときの破片
+export function shatterIce(fx, x, y) {
+  for (let i = 0; i < ICE_SHARDS; i++) addTumbling(fx, LOOK.top, fx.sprites.effects.iceShard, x, y, 2.4, 4.5, between(fx, 30, 50), between(fx, 0.5, 0.9));
 }
 
-function advanceBossFall(fx) {
-  const { boss } = fx;
-  const { effects } = fx.sprites;
-  if (boss.age % BOSS_BLAST_GAP === 0 && boss.age < BOSS_BLASTS * BOSS_BLAST_GAP) {
-    const angle = (boss.age / BOSS_BLAST_GAP) * 2.4;
-    explode(fx, boss.x + Math.cos(angle) * 30, boss.y - 6 + Math.sin(angle) * 28, BOSS_BLAST_RADIUS * 0.72, 1.5);
-  }
-  boss.age++;
-  if (boss.age < BOSS_FINALE) return;
+export function countKill(fx) {
+  fx.combo = fx.comboLeft > 0 ? fx.combo + 1 : 1;
+  fx.comboLeft = COMBO_FRAMES;
+  if (!COMBO_MILESTONES.includes(fx.combo)) return;
+  fx.comboPop = COMBO_POP_FRAMES;
+  addSparkles(fx, fx.field.w - 36, COMBO_Y, 14, 36);
+}
 
-  const { x, y } = boss;
-  boss.active = false;
-  explode(fx, x, y, BOSS_BLAST_RADIUS * 2.5, 5);
-  startShake(fx);
-  if (flashAllowed(fx)) fx.whiteoutLeft = WHITEOUT_FRAMES;
-  addRing(fx, x, y, 20, BOSS_BLAST_RADIUS * 4.4, 30, 9);
+export function startFinale(fx, { won, x, y, path, monsters }) {
+  Object.assign(fx.finale, { active: true, won, x, y, path, monsters, age: 0 });
+  explode(fx, x, y, FINALE_RADIUS, 5);
+  addRing(fx, x, y, 20, FINALE_RADIUS * 6, 36, 9);
   addSparks(fx, x, y, 34, 9, 1.5);
-  addSparkles(fx, x, y, 16, 120);
-  for (let i = 0; i < 20; i++) addTumbling(fx, LOOK.top, effects.blobs[boss.kind], x + between(fx, -26, 26), y + between(fx, -26, 26), between(fx, 1.5, 5), 7, 70, between(fx, 0.9, 1.7));
-  for (let i = 0; i < 2; i++) addTumbling(fx, LOOK.top, effects.horn, x + (i ? 24 : -24), y - 24, 3.4, 8, 90, 1.2);
-  for (let i = 0; i < 3; i++) addTumbling(fx, LOOK.top, effects.armorPlate, x + (i - 1) * 16, y + 8, 3.6, 7.5, 90, 1);
-  scatterCoins(fx, x, y, BOSS_COINS, 3.8);
+  // 画面を揺らすのは砦に着かれたときだけなので、クリアでは光だけ出す
+  if (!won) startShake(fx);
+  if (flashAllowed(fx)) fx.whiteoutLeft = WHITEOUT_FRAMES;
+}
+
+// 輪が届いた敵から外へ吹き飛ばす。倒した数やコインには入れない
+function advanceFinale(fx) {
+  const { finale } = fx;
+  const { monsters, path } = finale;
+  finale.age++;
+  const reach = finale.age * SWEEP_SPEED;
+  let left = SWEEP_PER_FRAME;
+  let waiting = false;
+  for (let slot = 0; slot < monsters.length; slot++) {
+    const monster = monsters[slot];
+    if (!monster.alive || fx.gone[slot]) continue;
+    const dx = monster.x - finale.x;
+    const dy = monster.y - finale.y;
+    const distance = Math.hypot(dx, dy) || 1;
+    if (left === 0 || distance > reach) {
+      waiting = true;
+      continue;
+    }
+    left--;
+    fx.gone[slot] = 1;
+    blowAway(fx, monster.kind, monster.x, monster.y, dx / distance, dy / distance, false);
+  }
+  // 負けは砦のまわりで誘爆を続け、クリアは道をさかのぼって花火のように爆発させる
+  if (finale.age % FIREWORK_GAP === 0 && finale.age < FINALE_FRAMES) {
+    const step = finale.age / FIREWORK_GAP;
+    const point = finale.won ? path[Math.max(0, path.length - 1 - step)] : { x: finale.x + between(fx, -55, 55), y: finale.y - between(fx, 0, 50) };
+    if (finale.won || step <= FORT_BLASTS) {
+      const x = Math.max(30, Math.min(fx.field.w - 30, point.x));
+      const y = Math.max(30, Math.min(fx.field.h - 30, point.y));
+      explode(fx, x, y, FINALE_RADIUS * 0.7, 2);
+    }
+  }
+  finale.active = waiting || finale.age < FINALE_FRAMES;
 }
 
 // ---- 1 フレーム進める ----
@@ -624,7 +666,6 @@ export function advanceFx(fx) {
   const pace = gamePace(fx);
   fx.frame++;
   if (fx.hitStop > 0) fx.hitStop--;
-  else if (fx.slowLeft > 0) fx.slowLeft--;
 
   if (pace > 0) {
     advanceParticles(fx, pace);
@@ -635,7 +676,7 @@ export function advanceFx(fx) {
     countDown(fx.barLeft);
     countDown(fx.hopLeft);
     for (const scorch of fx.scorches) if (scorch.left > 0) scorch.left -= pace;
-    if (fx.boss.active) advanceBossFall(fx);
+    if (fx.finale.active) advanceFinale(fx);
   }
 
   for (let pad = 0; pad < fx.pads.length; pad++) {
@@ -645,6 +686,8 @@ export function advanceFx(fx) {
   countDown(fx.gleamLeft);
   countDown(fx.refuseLeft);
   if (fx.fortJolt > 0) fx.fortJolt--;
+  if (fx.comboLeft > 0) fx.comboLeft--;
+  if (fx.comboPop > 0) fx.comboPop--;
   if (fx.banner.left > 0) fx.banner.left--;
   if (fx.dangerLeft > 0) fx.dangerLeft--;
   if (fx.whiteoutLeft > 0) fx.whiteoutLeft--;
@@ -671,7 +714,7 @@ export function drawFxGround(ctx, fx) {
 export function drawFxShadows(ctx, fx) {
   for (let i = 0; i < fx.corpseCount; i++) {
     const corpse = fx.corpses[i];
-    const { r } = MONSTER_LOOKS[corpse.kind];
+    const r = fieldRadius(corpse.kind);
     drawShadow(ctx, fx.sprites, corpse.x, corpse.y + r * 0.7, r * (1 - corpse.lift * 0.008));
   }
   for (let i = 0; i < fx.coinCount; i++) {
@@ -709,7 +752,7 @@ export function drawPad(ctx, fx, pad, cost, affordable) {
 }
 
 // upgradeCost は、最大の段なら 0
-export function drawTower(ctx, fx, pad, level, angle, upgradeCost, affordable) {
+export function drawTower(ctx, fx, pad, level, angle, upgradeCost, affordable, type = 'missile') {
   const { x, y } = fx.pads[pad];
   const { sprites } = fx;
   const refused = fx.refuseLeft[pad];
@@ -719,12 +762,20 @@ export function drawTower(ctx, fx, pad, level, angle, upgradeCost, affordable) {
   const recoil = Math.sin((fx.recoilLeft[pad] / RECOIL_FRAMES) * Math.PI) * RECOIL_REACH;
   const turretX = px - Math.cos(angle) * recoil;
   const turretY = py - TURRET_LIFT - Math.sin(angle) * recoil;
+  const set = type === 'missile' ? null : sprites.unlocks.towers[type];
+  const turret = set ? set.sprites[level - 1] : sprites.turrets[level - 1];
+  const white = set ? set.white[level - 1] : sprites.turretsWhite[level - 1];
+  const fit = set && !set.rotates ? bodyFit(set, level, y) : null;
+  const paintTower = (body) => {
+    if (fit) drawSprite(ctx, body, px, py + fit.shift, fit.size);
+    else drawTurnedSprite(ctx, body, turretX, turretY, angle);
+  };
   drawSprite(ctx, sprites.bases[level - 1], px, py);
-  drawTurnedSprite(ctx, sprites.turrets[level - 1], turretX, turretY, angle);
+  paintTower(turret);
   if (fx.gleamLeft[pad] > 0) {
     ctx.globalAlpha = fx.gleamLeft[pad] / GLEAM_FRAMES;
     drawSprite(ctx, sprites.basesWhite[level - 1], px, py);
-    drawTurnedSprite(ctx, sprites.turretsWhite[level - 1], turretX, turretY, angle);
+    paintTower(white);
     ctx.globalAlpha = 1;
   }
   if (!upgradeCost || falling > 0) return;
@@ -749,8 +800,8 @@ const shiftLeft = (fx, slot) => (fx.hopLeft[slot] > 0 ? fx.hopLeft[slot] / fx.ho
 export function drawMonsterShadows(ctx, fx, monsters) {
   for (let slot = 0; slot < monsters.length; slot++) {
     const monster = monsters[slot];
-    if (!monster.alive) continue;
-    const { r } = MONSTER_LOOKS[monster.kind];
+    if (!monster.alive || fx.gone[slot]) continue;
+    const r = fieldRadius(monster.kind);
     const shift = shiftLeft(fx, slot);
     const size = monster.flying ? r * 0.8 : r * 1.15;
     drawShadow(ctx, fx.sprites, monster.x + fx.shiftX[slot] * shift, monster.y + fx.shiftY[slot] * shift + r * 0.65, size);
@@ -759,8 +810,8 @@ export function drawMonsterShadows(ctx, fx, monsters) {
 
 function drawMonster(ctx, fx, monster, slot) {
   const { kind } = monster;
-  const { r } = MONSTER_LOOKS[kind];
-  const set = fx.sprites.monsters[kind];
+  const r = fieldRadius(kind);
+  const set = fx.sprites.monsters[kind].field;
   const damage = damageStageOf(kind, monster.hp, monster.maxHp);
   const facing = facingOf(monster.dirX, monster.dirY);
   const shift = shiftLeft(fx, slot);
@@ -769,7 +820,7 @@ function drawMonster(ctx, fx, monster, slot) {
   const x = monster.x + fx.shiftX[slot] * shift + tremble;
   const y = monster.y + fx.shiftY[slot] * shift - r * 0.3 - hopLift(fx, slot) - hovering;
   const hurt = fx.hurtLeft[slot] > 0 || monster.staggered;
-  const step = monster.charging ? 1 : Math.floor((fx.frame + slot * 5) / STEP_FRAMES[kind]) % WALK_STEPS;
+  const step = monster.charging || monster.frozen ? 1 : Math.floor((fx.frame + slot * 5) / STEP_FRAMES[kind]) % WALK_STEPS;
   const sprite = hurt ? set.hit[damage][facing] : set.walk[damage][facing][step];
   if (monster.dashing && !hurt) {
     for (let i = AFTERIMAGE_ALPHAS.length; i > 0; i--) {
@@ -780,11 +831,12 @@ function drawMonster(ctx, fx, monster, slot) {
   }
   drawSprite(ctx, sprite, x, y);
   if (fx.whiteLeft[slot] > 0) {
-    ctx.globalAlpha = 0.35 + 0.6 * (fx.whiteLeft[slot] / WHITE_FRAMES);
+    ctx.globalAlpha = WHITE_ALPHA.base + WHITE_ALPHA.fade * (fx.whiteLeft[slot] / WHITE_FRAMES);
     drawSprite(ctx, set.white[damage][facing], x, y);
     ctx.globalAlpha = 1;
   }
-  if (fx.barLeft[slot] > 0) {
+  if (monster.frozen || monster.slow) drawChill(ctx, fx, monster, x, y, r);
+  if (fx.barLeft[slot] > 0 && (MONSTERS[kind].armored)) {
     const width = r * 2;
     const top = y - r * 1.5 - 5;
     const ratio = Math.max(0, monster.hp / monster.maxHp);
@@ -795,20 +847,20 @@ function drawMonster(ctx, fx, monster, slot) {
   }
 }
 
+// y の行ごとに分けて、奥の行から描く。数が多いので挿入ソートは使わない
 export function drawMonsters(ctx, fx, monsters, flying) {
-  const order = fx.drawOrder;
-  let count = 0;
-  for (let slot = 0; slot < monsters.length; slot++) {
+  const rowNext = fx.drawOrder;
+  rowHead.fill(-1);
+  for (let slot = monsters.length - 1; slot >= 0; slot--) {
     const monster = monsters[slot];
-    if (!monster.alive || monster.flying !== flying) continue;
-    let at = count++;
-    while (at > 0 && monsters[order[at - 1]].y > monster.y) {
-      order[at] = order[at - 1];
-      at--;
-    }
-    order[at] = slot;
+    if (!monster.alive || fx.gone[slot] || monster.flying !== flying) continue;
+    const row = Math.max(0, Math.min(ROWS - 1, (monster.y + ROW_TOP) | 0));
+    rowNext[slot] = rowHead[row];
+    rowHead[row] = slot;
   }
-  for (let i = 0; i < count; i++) drawMonster(ctx, fx, monsters[order[i]], order[i]);
+  for (let row = 0; row < ROWS; row++) {
+    for (let slot = rowHead[row]; slot >= 0; slot = rowNext[slot]) drawMonster(ctx, fx, monsters[slot], slot);
+  }
 }
 
 // ---- 描く：モンスターの上 ----
@@ -854,23 +906,8 @@ function drawParticles(ctx, fx, pass) {
   ctx.globalAlpha = 1;
 }
 
-function drawBossFall(ctx, fx) {
-  const { boss } = fx;
-  const set = fx.sprites.monsters[boss.kind];
-  const damage = set.dead.length - 1;
-  const t = boss.age / BOSS_FINALE;
-  const x = boss.x + Math.sin(boss.age * 2.4) * (1.5 + t * 3);
-  const y = boss.y - MONSTER_LOOKS[boss.kind].r * 0.3;
-  const size = 1 + t * t * 0.18;
-  drawSprite(ctx, set.dead[damage], x, y, size);
-  ctx.globalAlpha = t * t * 0.85;
-  drawSprite(ctx, set.white[damage][2], x, y, size);
-  ctx.globalAlpha = 1;
-}
-
 export function drawFxAir(ctx, fx) {
   const { sprites } = fx;
-  if (fx.boss.active) drawBossFall(ctx, fx);
   drawParticles(ctx, fx, PASS.matter);
   ctx.globalCompositeOperation = 'lighter';
   drawParticles(ctx, fx, PASS.light);
@@ -882,7 +919,7 @@ export function drawFxAir(ctx, fx) {
   drawParticles(ctx, fx, PASS.top);
   for (let i = 0; i < fx.corpseCount; i++) {
     const corpse = fx.corpses[i];
-    const { dead } = sprites.monsters[corpse.kind];
+    const { dead } = sprites.monsters[corpse.kind].field;
     drawTurnedSprite(ctx, dead[dead.length - 1], corpse.x, corpse.y - corpse.lift, corpse.angle, 1 + corpse.lift * 0.006);
   }
   for (let i = 0; i < fx.coinCount; i++) {
@@ -892,7 +929,26 @@ export function drawFxAir(ctx, fx) {
 }
 
 // 揺れをかけずに、いちばん上に描く分
+function drawCombo(ctx, fx) {
+  if (fx.comboLeft <= 0 || fx.combo < COMBO_SHOW) return;
+  const heat = COMBO_MILESTONES.filter((milestone) => fx.combo >= milestone).length;
+  const size = 16 + heat * 3 + (fx.comboPop / COMBO_POP_FRAMES) * 6;
+  const x = fx.field.w - COMBO_X;
+  ctx.textAlign = 'right';
+  ctx.textBaseline = 'middle';
+  ctx.lineJoin = 'round';
+  ctx.lineWidth = 5;
+  ctx.strokeStyle = '#221a3f';
+  ctx.fillStyle = COMBO_COLORS[heat];
+  for (const [text, px, y] of [[String(fx.combo), size, COMBO_Y], ['れんぱつ', 12, COMBO_Y + COMBO_LABEL_GAP]]) {
+    ctx.font = `800 ${px}px ${UI_FONT}`;
+    ctx.strokeText(text, x, y);
+    ctx.fillText(text, x, y);
+  }
+}
+
 export function drawFxScreen(ctx, fx) {
+  drawCombo(ctx, fx);
   const { field, banner } = fx;
   if (banner.left > 0) {
     const age = BANNER_FRAMES - banner.left;
@@ -901,10 +957,10 @@ export function drawFxScreen(ctx, fx) {
     const y = field.h / 3;
     const half = 27 * enter * leave;
     ctx.globalAlpha = 0.84;
-    ctx.fillStyle = banner.boss ? '#a3142f' : '#221a3f';
+    ctx.fillStyle = '#221a3f';
     ctx.fillRect(0, y - half, field.w, half * 2);
     ctx.globalAlpha = 1;
-    ctx.fillStyle = banner.boss ? '#ffb13d' : '#7fd0ff';
+    ctx.fillStyle = '#7fd0ff';
     ctx.fillRect(0, y - half - 3, field.w, 3);
     ctx.fillRect(0, y + half, field.w, 3);
     ctx.save();

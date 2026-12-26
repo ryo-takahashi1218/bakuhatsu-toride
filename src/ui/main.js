@@ -1,14 +1,19 @@
 import { FIELD, LIMITS, STAGES, TICKS_PER_SECOND } from '../sim/data.js';
-import { createRun, padAction, resultOf, step } from '../sim/run.js';
+import { createRun, earningsOf, padAction, resultOf, step } from '../sim/run.js';
 import { createBaseScreen } from './base.js';
 import { drawTitleArt } from './art.js';
+import { createCardsView } from './cards-view.js';
+import { createExtra } from './fx-unlocks.js';
 import { advanceFx, createFx, fxStats, gamePace, takeCoinArrivals, trailMissile } from './fx.js';
 import { createRenderer } from './render.js';
 import { createGuide } from './guide.js';
-import { recordResult } from './progress.js';
+import { buyableUnlocks, recordResult } from './progress.js';
 import { loadSave, replaceSave, SAVE_KEY, writeSave } from './save.js';
 import { showEvents } from './show-events.js';
 import { createSprites, createStageBackground } from './sprites.js';
+import { createUnlockSprites } from './sprites-unlocks.js';
+import { createTray } from './tray.js';
+import { createEarnings } from './wallet.js';
 
 const SCREEN_IDS = { title: 'title-screen', base: 'base-screen', run: 'run-screen', result: 'base-screen' };
 const TICK_MS = 1000 / TICKS_PER_SECOND;
@@ -19,6 +24,7 @@ const DEFEAT_RESULT_DELAY_MS = 1500;
 const CLEAR_RESULT_DELAY_MS = 2600;
 const COIN_BUMP_SCALE = 1.3;
 const COIN_BUMP_MS = 180;
+const AFTER_CARD_LOCK_MS = 350;
 const TAP_RADIUS_CSS_PX = 28;
 const SEED_RANGE = 2 ** 32;
 const NO_TAP = { tapPad: -1 };
@@ -26,11 +32,16 @@ const NO_TAP = { tapPad: -1 };
 const testId = (id) => document.querySelector(`[data-testid="${id}"]`);
 const canvas = document.getElementById('field');
 const sprites = createSprites({ field: FIELD, path: STAGES[0].path, pads: STAGES[0].pads });
-const backgrounds = new Map([[STAGES[0], sprites.background]]);
+sprites.unlocks = createUnlockSprites();
+let backgroundStage = STAGES[0];
 
+// 背景は大きいので、今のステージの 1 枚だけを持つ
 function backgroundOf(stage) {
-  if (!backgrounds.has(stage)) backgrounds.set(stage, createStageBackground({ field: FIELD, path: stage.path, pads: stage.pads }));
-  return backgrounds.get(stage);
+  if (stage === backgroundStage) return sprites.background;
+  backgroundStage = stage;
+  // iOS の Safari は、大きさを 0 にすると回収を待たずに手放す
+  sprites.background.canvas.width = 0;
+  return createStageBackground({ field: FIELD, path: stage.path, pads: stage.pads });
 }
 const renderer = createRenderer(canvas, sprites);
 const hudFort = testId('hud-fort');
@@ -50,7 +61,41 @@ const reducedMotion = matchMedia('(prefers-reduced-motion: reduce)');
 const save = loadSave();
 const persist = () => writeSave(save);
 const isCalm = () => calmParam || save.calm || reducedMotion.matches;
-const guide = createGuide({ bubble: testId('guide'), clientPoint: renderer.clientPoint, save, persist });
+const earnings = createEarnings(document.getElementById('earnings'), sprites);
+const pendingSkills = [];
+let pendingCard;
+// ダブルタップの 2 回目が下の台座に届かないように、この時刻まで盤面のタップを受けない
+let boardOpensAt = 0;
+const tray = createTray({
+  root: document.getElementById('tray'),
+  sprites,
+  // 止めている間も、押したことがすぐ画面に出るようにする
+  onSelect: () => {
+    guide.finish('tray');
+    if (game.run) present();
+  },
+  onSkill: (id) => {
+    if (!pendingSkills.includes(id)) pendingSkills.push(id);
+  },
+});
+const cardsView = createCardsView({
+  overlay: document.getElementById('cards'),
+  list: document.getElementById('card-list'),
+  takenRoot: testId('taken-cards'),
+  sprites,
+  onPick: (index) => {
+    pendingCard = index;
+    boardOpensAt = performance.now() + AFTER_CARD_LOCK_MS;
+  },
+});
+const guide = createGuide({
+  bubble: testId('guide'),
+  fieldArea: document.getElementById('field-area'),
+  clientPoint: renderer.clientPoint,
+  anchorOf: tray.rectOf,
+  save,
+  persist,
+});
 const base = createBaseScreen({ sprites, save, persist, onSortie: startRun });
 const calmButtons = document.querySelectorAll('.calm-toggle');
 
@@ -81,7 +126,7 @@ const game = {
     return events;
   },
   clientPoint: renderer.clientPoint,
-  padAction: (padIndex) => (game.run ? padAction(game.run, padIndex) : null),
+  padAction: (padIndex) => (game.run ? padAction(game.run, padIndex, tray.selected()) : null),
   fxStats: () => (fx ? fxStats(fx) : { particles: 0, corpses: 0, coins: 0, shakeX: 0, shakeY: 0, flash: 0 }),
 };
 window.__game = game;
@@ -126,8 +171,11 @@ function bumpCoins() {
 
 function present() {
   updateHud();
+  earnings.update(earningsOf(game.run));
   if (takeCoinArrivals(fx) > 0) bumpCoins();
-  renderer.draw(game.run, fx, guide.spotPad());
+  tray.update(game.run);
+  cardsView.update(game.run);
+  renderer.draw(game.run, fx, guide.spotPad(), tray.selected());
   guide.refresh(game.run);
 }
 
@@ -149,19 +197,28 @@ function simulateFrame(ticks, nextInput, collected) {
     collected?.push(...events);
     if (run.ended) settle(run);
   }
-  if (!run.ended) trailMissiles();
+  if (!run.ended && !run.offer) trailMissiles();
   advanceFx(fx);
 }
 
 // 結果が出る前に閉じても失わないよう、決着した時点で保存する
 function settle(run) {
-  finished = resultOf(run);
-  recordResult(save, finished);
+  const before = buyableUnlocks(save);
+  const result = resultOf(run);
+  recordResult(save, result);
+  finished = { ...result, news: buyableUnlocks(save).filter((item) => !before.includes(item)) };
   persist();
 }
 
 function takeTap() {
-  tapInput.tapPad = taps.length > 0 ? taps.shift() : -1;
+  // カードの選択中はルールがほかの入力を捨てるので、順番待ちに残す
+  const choosing = Boolean(game.run.offer);
+  const tap = choosing ? undefined : taps.shift();
+  tapInput.tapPad = tap?.pad ?? -1;
+  tapInput.buildType = tap?.buildType;
+  tapInput.skill = choosing ? undefined : pendingSkills.shift();
+  tapInput.card = pendingCard;
+  pendingCard = undefined;
   return tapInput;
 }
 
@@ -179,12 +236,18 @@ function redraw() {
 
 function startRun(stageIndex) {
   const seed = fixedSeed ?? Math.floor(Math.random() * SEED_RANGE);
-  game.run = createRun(stageIndex, seed, save.research);
+  game.run = createRun(stageIndex, seed, save.research, { cards: save.played });
   const { stage } = game.run;
   sprites.background = backgroundOf(stage);
   fx = createFx({
     sprites, field: FIELD, pads: stage.pads, slots: LIMITS.monsters, seed, calm: isCalm(),
   });
+  fx.extra = createExtra(stage.pads.length);
+  tray.start(game.run);
+  cardsView.start();
+  earnings.start();
+  pendingCard = undefined;
+  pendingSkills.length = 0;
   taps.length = 0;
   paused = false;
   pendingMs = 0;
@@ -220,7 +283,7 @@ function progress(elapsedMs) {
   while (pendingMs >= TICK_MS) {
     pendingMs -= TICK_MS;
     // 建てる案内の間は、エフェクトだけ進めて、指した台座のタップを待つ
-    if (guide.holding() && taps.length === 0) {
+    if (guide.holding() && taps.length === 0 && pendingSkills.length === 0) {
       simulateFrame(0, takeTap);
       continue;
     }
@@ -255,9 +318,9 @@ function padAt(clientX, clientY) {
 }
 
 canvas.addEventListener('pointerdown', (event) => {
-  if (!game.run) return;
+  if (!game.run || performance.now() < boardOpensAt) return;
   const pad = padAt(event.clientX, event.clientY);
-  if (pad >= 0 && guide.accepts(pad)) taps.push(pad);
+  if (pad >= 0 && guide.accepts(pad)) taps.push({ pad, buildType: tray.selected() });
 });
 testId('start').addEventListener('click', () => (save.played ? showBase('base', null) : startRun(0)));
 for (const button of calmButtons) {

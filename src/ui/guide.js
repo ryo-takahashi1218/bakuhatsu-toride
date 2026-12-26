@@ -1,8 +1,15 @@
 import { padAction } from '../sim/run.js';
 
 const BUILD_PAD = 0;
-const TEXT = { build: 'ここをタップして砲台を建てる', upgrade: '砲台をタップして強化' };
-const UPGRADE_SHOW_LIMIT_MS = 6000;
+const TEXT = {
+  build: 'ここをタップして砲台を建てる',
+  upgrade: '砲台をタップして強化',
+  tray: '使う設置物を選んでから、台座をタップ',
+  skill: 'たまったらタップ',
+};
+// 押されなくても、合計これだけ出したら済みにする
+const TIMED = ['upgrade', 'tray', 'skill'];
+const SHOW_LIMIT_MS = 6000;
 // 早く強化すると砲台が足りずに早く負けるので、この数が建つまで勧めない
 const UPGRADE_GUIDE_TOWERS = 3;
 // 台座の中心から、台座の絵の上端と値段の札の下端まで（論理座標）
@@ -15,12 +22,12 @@ const ARROW_INSET_PX = 16;
 
 const clamp = (value, min, max) => Math.max(min, Math.min(value, max));
 
-export function createGuide({ bubble, clientPoint, save, persist }) {
+export function createGuide({ bubble, fieldArea, clientPoint, anchorOf, save, persist }) {
   const { guides } = save;
   let shown = null;
   let shownPad = -1;
   let pads = null;
-  let upgradeShownMs = 0;
+  const shownMs = { upgrade: 0, tray: 0, skill: 0 };
   let upgradePad = -1;
   let upgradeReady = false;
   let checkedRun = null;
@@ -32,16 +39,28 @@ export function createGuide({ bubble, clientPoint, save, persist }) {
     persist();
   }
 
+  // 指す対象の上端・下端・中央（ビューポートの座標）
+  function target() {
+    if (shownPad < 0) {
+      const rect = anchorOf(shown);
+      return { top: rect.top, bottom: rect.bottom, center: rect.left + rect.width / 2 };
+    }
+    const pad = pads[shownPad];
+    return { top: clientPoint(pad.x, pad.y - PAD_TOP).y, bottom: clientPoint(pad.x, pad.y + PAD_BOTTOM).y, center: clientPoint(pad.x, pad.y).x };
+  }
+
   function place() {
     if (!shown) return;
-    const pad = pads[shownPad];
+    const at = target();
     const area = bubble.offsetParent.getBoundingClientRect();
-    const top = clientPoint(pad.x, pad.y - PAD_TOP).y - area.top;
-    const bottom = clientPoint(pad.x, pad.y + PAD_BOTTOM).y - area.top;
-    const center = clientPoint(pad.x, pad.y).x - area.left;
+    const limit = (shownPad < 0 ? area.bottom : fieldArea.getBoundingClientRect().bottom) - area.top;
+    const top = at.top - area.top;
+    const bottom = at.bottom - area.top;
+    const center = at.center - area.left;
     const width = bubble.offsetWidth;
     const height = bubble.offsetHeight;
-    const below = bottom + GAP_PX + height <= area.height;
+    // 帯を指すときは、ほかのボタンに重ならないように上に出す
+    const below = shownPad < 0 ? top - GAP_PX - height < 0 : bottom + GAP_PX + height <= limit;
     const left = clamp(center - width / 2, EDGE_PX, area.width - width - EDGE_PX);
     bubble.dataset.side = below ? 'below' : 'above';
     bubble.style.left = `${left}px`;
@@ -74,9 +93,12 @@ export function createGuide({ bubble, clientPoint, save, persist }) {
   }
 
   function refresh(run) {
-    if (run.ended) return hide();
+    // 隠している間は elapse が時間を数えないので、カードを選んだあとに残りだけ出る
+    if (run.ended || run.offer) return hide();
     pads = run.stage.pads;
     if (!guides.build) return show('build', BUILD_PAD);
+    if (!guides.tray && run.unlockedTowers.length > 1) return show('tray', -1);
+    if (!guides.skill && run.skills.some((skill) => skill.ready)) return show('skill', -1);
     if (guides.upgrade) return hide();
     checkUpgrade(run);
     return upgradeReady ? show('upgrade', upgradePad) : hide();
@@ -90,6 +112,7 @@ export function createGuide({ bubble, clientPoint, save, persist }) {
       hide();
     },
     hide,
+    finish,
     setCalm: (calm) => bubble.classList.toggle('calm', calm),
     place,
     refresh,
@@ -98,13 +121,14 @@ export function createGuide({ bubble, clientPoint, save, persist }) {
     accepts: (pad) => guides.build || pad === BUILD_PAD,
     notice(events) {
       for (const { type } of events) {
-        if (type === 'build' || type === 'upgrade') finish(type);
+        if (type === 'build' || type === 'upgrade' || type === 'skill') finish(type);
+        if (type === 'build' && shown === 'tray') finish('tray');
       }
     },
     elapse(ms) {
-      if (shown !== 'upgrade') return;
-      upgradeShownMs += ms;
-      if (upgradeShownMs >= UPGRADE_SHOW_LIMIT_MS) finish('upgrade');
+      if (!TIMED.includes(shown)) return;
+      shownMs[shown] += ms;
+      if (shownMs[shown] >= SHOW_LIMIT_MS) finish(shown);
     },
   };
 }

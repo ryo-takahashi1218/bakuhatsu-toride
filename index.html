@@ -24,7 +24,17 @@
     </header>
     <div id="field-area">
       <canvas id="field"></canvas>
-      <div id="guide" data-testid="guide" role="status" hidden></div>
+      <div id="earnings"></div>
+      <div id="taken-cards" data-testid="taken-cards"></div>
+    </div>
+    <div id="tray" hidden>
+      <div id="tray-towers" role="group" aria-label="設置物"></div>
+      <div id="tray-skills" role="group" aria-label="スキル"></div>
+    </div>
+    <div id="guide" data-testid="guide" role="status" hidden></div>
+    <div id="cards" role="dialog" aria-label="カードを 1 枚選ぶ" hidden>
+      <h2>カードを 1 枚選ぶ</h2>
+      <div id="card-list"></div>
     </div>
   </section>
 
@@ -33,17 +43,25 @@
       <div id="result-panel">
         <canvas id="result-art" data-w="72" data-h="68" aria-hidden="true"></canvas>
         <h2 data-testid="result-title"></h2>
-        <p><span>倒した数 <b data-testid="result-killed"></b></span><span>進んだウェーブ <b data-testid="result-wave"></b></span><span>手に入ったコア <b data-testid="result-cores"></b></span></p>
+        <div id="unlock-news" data-testid="unlock-news" hidden>
+          <span></span>
+          <ul></ul>
+        </div>
+        <p><span>倒した数 <b data-testid="result-killed"></b></span><span>進んだウェーブ <b data-testid="result-wave"></b></span></p>
+        <ul id="result-gains" aria-label="手に入ったもの"></ul>
       </div>
       <div class="cores-row">
         <h3>スキルツリー</h3>
-        <span>コア <b data-testid="cores"></b></span>
         <button type="button" class="calm-toggle" data-testid="base-calm"></button>
+        <div id="wallets"></div>
       </div>
-      <div class="tree-scroll" data-testid="tree">
-        <div id="research-list" role="group" aria-label="スキルツリー">
-          <svg id="research-lines" preserveAspectRatio="none" aria-hidden="true"></svg>
+      <div class="tree-box">
+        <div class="tree-scroll" data-testid="tree">
+          <div id="research-list" role="group" aria-label="スキルツリー">
+            <svg id="research-lines" preserveAspectRatio="none" aria-hidden="true"></svg>
+          </div>
         </div>
+        <p id="node-info" data-testid="node-info" role="status" hidden></p>
       </div>
       <div class="stages">
         <div id="stage-list" role="group" aria-label="ステージ"></div>
@@ -51,6 +69,7 @@
       </div>
     </div>
     <button type="button" id="sortie" class="primary" data-testid="sortie"></button>
+    <div id="pop" data-testid="pop" role="status" hidden></div>
   </section>
 </body>
 </html>
