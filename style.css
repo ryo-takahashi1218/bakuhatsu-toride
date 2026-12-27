@@ -340,6 +340,18 @@ button:disabled { cursor: default; }
   .base-body { gap: 4px; }
 }
 
+/* ツリーが見えるように、もらった量を 1 行にし、見出しを省く */
+@media (orientation: portrait) {
+  .brief .base-body { position: relative; }
+  .brief #result-panel { grid-template-columns: auto minmax(0, 1fr); row-gap: 2px; min-height: 44px; }
+  .brief #result-art { width: 51px; height: 48px; }
+  .brief #result-panel h2 { padding-right: 104px; font-size: 1.5rem; text-align: left; }
+  .brief #result-gains { display: flex; flex-wrap: wrap; justify-content: center; gap: 0 14px; margin: 0; }
+  .brief #result-gains li { display: flex; gap: 3px; }
+  .brief #result-gains small, .brief .cores-row h3 { display: none; }
+  .brief .calm-toggle { position: absolute; top: 8px; right: 12px; }
+}
+
 /* 高さが足りない画面と結果の画面では、枝のタブを畳んで、押したときだけツリーに重ねる */
 .with-result #branch-picker { display: block; }
 .with-result #branch-tabs:not(.open) { display: none; }

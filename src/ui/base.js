@@ -181,6 +181,8 @@ export function createBaseScreen({ sprites, save, persist, onSortie }) {
     if (finished) showResult(finished);
     panel.hidden = !finished;
     root.classList.toggle('with-result', Boolean(finished));
+    // もらい方の説明は、まだ 1 つもクリアしていない人にだけ出す
+    root.classList.toggle('brief', Boolean(finished) && save.cleared > 0);
     sortie.dataset.testid = finished ? 'retry' : 'sortie';
     lock(Boolean(finished));
     render();
