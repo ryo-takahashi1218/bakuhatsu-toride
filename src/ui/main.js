@@ -12,6 +12,7 @@ import { buyableUnlocks, recordResult } from './progress.js';
 import { formatAmount } from './number.js';
 import { loadSave, replaceSave, SAVE_KEY, writeSave } from './save.js';
 import { showEvents } from './show-events.js';
+import { createUpdates } from './updates.js';
 import { createSound } from './sound.js';
 import { clearPriceTags, createSprites, createStageBackground } from './sprites.js';
 import { createUnlockSprites } from './sprites-unlocks.js';
@@ -366,6 +367,7 @@ window.addEventListener('storage', ({ key }) => {
 });
 showCalm();
 showSound();
+createUpdates({ save, persist });
 drawTitleArt(document.getElementById('title-art'), sprites);
 
 // 絵だけを作り直す。防衛の進みと保存には触らない

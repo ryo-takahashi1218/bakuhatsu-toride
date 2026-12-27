@@ -42,6 +42,8 @@ export function normalizeSave(data) {
     played: data?.played === true,
     calm: data?.calm === true,
     ...(data?.muted === true && { muted: true }),
+    // アップデート情報を開いた、いちばん新しい版
+    ...(typeof data?.seen === 'string' && /^\d+\.\d+\.\d+$/.test(data.seen) && { seen: data.seen }),
   };
 }
 
@@ -67,5 +69,6 @@ export function replaceSave(save, { guides, ...rest }) {
   Object.assign(save.guides, guides);
   delete save.muted;
   delete save.endlessRule;
+  delete save.seen;
   Object.assign(save, rest);
 }

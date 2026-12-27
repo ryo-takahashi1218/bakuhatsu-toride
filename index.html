@@ -16,7 +16,14 @@
     <div class="toggles">
       <button type="button" class="calm-toggle" data-testid="title-calm"></button>
       <button type="button" class="sound-toggle" data-testid="title-sound"></button>
+      <button type="button" class="updates-open" data-testid="title-updates">アップデート情報<span class="new" hidden>NEW</span></button>
     </div>
+    <span id="version" data-testid="version"></span>
+    <dialog id="updates" aria-label="アップデート情報">
+      <h2>アップデート情報</h2>
+      <ul id="update-list"></ul>
+      <button type="button" class="primary" data-testid="updates-close">とじる</button>
+    </dialog>
   </section>
 
   <section id="run-screen" class="screen" hidden>
