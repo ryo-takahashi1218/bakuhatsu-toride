@@ -74,7 +74,7 @@ const USE = {
     stopAll(run, ticks / TICKS_PER_SECOND + run.effects.freezeSeconds);
     growSpikes(run);
     if (run.effects.windRate > 0) run.windUntil = run.tick + WIND_TICKS;
-    if (run.effects.secondFreeze > 0) run.procs.secondWave = run.tick + SECOND_WAVE_TICKS;
+    if (run.effects.secondFreeze > 0) run.procs.secondWave = Math.min(run.procs.secondWave, run.tick + SECOND_WAVE_TICKS);
     if (run.effects.freezeDamage === 0) return;
     for (let slot = 0; slot < run.monsters.length && !run.ended; slot++) {
       if (run.monsters[slot].alive) hurt(run, slot, run.effects.freezeDamage, 0, -1, false, false, 'freeze');

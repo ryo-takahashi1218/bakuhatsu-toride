@@ -1,4 +1,5 @@
 import { STAGES } from '../sim/data.js';
+import { recordFromOld } from '../sim/endless.js';
 import { RESEARCH, TOP, maxLevel } from '../sim/research.js';
 
 export const SAVE_KEY = 'monster-td-save-v1';
@@ -12,7 +13,16 @@ function researchOf(research) {
   return Object.fromEntries(levels.filter(([, level]) => level > 0));
 }
 
+// 無限モードの硬さの決め方の版。記録に添え、前の版の記録は読むときに直す
+export const ENDLESS_RULE = 2;
+
+function bestOf(data) {
+  const best = countOf(data?.best, Number.MAX_SAFE_INTEGER);
+  return data?.endlessRule === ENDLESS_RULE ? best : recordFromOld(best);
+}
+
 export function normalizeSave(data) {
+  const best = bestOf(data);
   return {
     guides: {
       build: data?.guides?.build === true,
@@ -27,7 +37,8 @@ export function normalizeSave(data) {
     research: researchOf(data?.research),
     cleared: countOf(data?.cleared, STAGES.length),
     // 無限モードで届いた一番先のウェーブ
-    best: countOf(data?.best, Number.MAX_SAFE_INTEGER),
+    best,
+    ...(best > 0 && { endlessRule: ENDLESS_RULE }),
     played: data?.played === true,
     calm: data?.calm === true,
     ...(data?.muted === true && { muted: true }),
@@ -55,5 +66,6 @@ export function writeSave(save) {
 export function replaceSave(save, { guides, ...rest }) {
   Object.assign(save.guides, guides);
   delete save.muted;
+  delete save.endlessRule;
   Object.assign(save, rest);
 }

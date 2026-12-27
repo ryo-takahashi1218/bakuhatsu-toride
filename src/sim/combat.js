@@ -16,9 +16,11 @@ export const KNOCK_BRACE = { from: 60, step: 0.5, max: 60 };
 const CHAIN_DELAY_TICKS = 6;
 const CHAIN_MERGE = 20;
 const DENSEST_SAMPLES = 40;
+const DENSEST_MARGIN = 1.25;
 const LOW_HP = 0.3;
 const CROWD = 100;
 const CHIP_MAX = 0.5;
+const CHIP_TIMES = 20;
 const LOCK_MAX = 5;
 const PER_HIT_MAX = 30;
 // 続いた誘爆で、広さと威力が増える回数
@@ -82,7 +84,8 @@ export function densest(run, radius, slots) {
       const b = run.monsters[j];
       if (b.alive && (a.x - b.x) ** 2 + (a.y - b.y) ** 2 <= radius * radius) count += 1;
     }
-    if (count > bestCount) {
+    // 候補は砦に近い順。はっきり多いときだけ奥を狙う。わずかな差で奥を選ぶと、射程が伸びるほど手前の敵を通してしまう
+    if (count > bestCount * DENSEST_MARGIN) {
       best = slots[i];
       bestCount = count;
     }
@@ -146,11 +149,12 @@ export function hurt(run, slot, base, dx, dy, isBlast, crumbled = false, origin 
     m.locks = Math.min(LOCK_MAX, m.locks + 1);
   }
   const crit = !added && effects.critChance > 0 && run.critRng() < effects.critChance;
-  if (crit) scale *= effects.critScale;
-  const own = base * scale;
-  if (crit) onCrit(run, m, own);
-  // 割合で削る分は半分まで。倍率を重ねて、どんなに硬い敵も一撃で倒せるのを防ぐ
-  const damage = own + m.hp * Math.min(CHIP_MAX, share * scale);
+  // 敵の状態の倍率は、節が足す爆発が当たるときにも掛かるので、渡す威力には入れない
+  const plain = crit ? base * effects.critScale : base;
+  const own = plain * scale;
+  if (crit) onCrit(run, m, plain);
+  // 割合で削る分は、残り HP の半分までで、その攻撃の威力の CHIP_TIMES 倍まで。どんなに硬い敵も同じ手数で倒せるのを防ぐ
+  const damage = own + Math.min(m.hp * Math.min(CHIP_MAX, share * scale), own * CHIP_TIMES);
   const { perks } = run;
   const extra = own - m.hp;
   run.dealt += Math.min(m.hp, damage);
@@ -187,7 +191,7 @@ export function hurt(run, slot, base, dx, dy, isBlast, crumbled = false, origin 
     run.pendingChildren.push({ kind: type.splitInto, progress: Math.max(0, m.progress - i * CHILD_SPACING), fromSlot: slot, wave: m.wave });
   }
   if (run.effects.chainChance > 0 && run.chainRng() < run.effects.chainChance) queueChain(run, m.x, m.y);
-  if (!added) onKill(run, m, own);
+  if (!added) onKill(run, m, plain);
   onFell(run, m, origin, added, extra, dx, dy);
   if (perks.shatter > 0 && m.slow > 0) {
     addFall(run, CHAIN_DELAY_TICKS, m.x, m.y, perks.shatter * run.effects.damageScale, perks.shatterBlast * run.effects.blastScale, 'card');

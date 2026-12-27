@@ -1,12 +1,13 @@
 // 無限モード：続くウェーブの数と硬さ、もらえる量、必ず決着させるラッシュ
-import { TICKS_PER_SECOND } from './data.js';
+import { ENDLESS, TICKS_PER_SECOND } from './data.js';
+import { TOP } from './research.js';
 
 const LOOP = 4;
 const CROWD_STEP = 0.02;
 const CROWD_MAX = 1.6;
-const HP_STEP = 1.15;
+const HP_STEP = 1.5;
 const LEAK_WAVES = 10;
-export const START_COINS_PER_WAVE = 700;
+const START_COINS_PER_WAVE = 700;
 const START_BACK = 20;
 export const START_STEP = 5;
 export const RUSH_TICKS = 300 * TICKS_PER_SECOND;
@@ -53,6 +54,14 @@ export function startRush(run) {
     m.maxHp = Math.min(HP_TOP, m.maxHp * scale);
   }
 }
+
+// 飛ばしたウェーブの分のコイン。お金の節の効果も入れ、深く始めても順に進んだときに近い建て方ができるようにする
+export const startCoinsOf = (from, { killCoins, waveCoins }) => Math.min(TOP, from * (START_COINS_PER_WAVE * killCoins + waveCoins));
+
+// 硬さが 1 ウェーブに 1.15 倍だったときの記録を、同じ硬さのウェーブに読み替える
+const OLD_HP_STEP = 1.15;
+const PLAIN_WAVES = ENDLESS.waves.length;
+export const recordFromOld = (best) => (best <= PLAIN_WAVES ? best : PLAIN_WAVES + Math.floor(((best - PLAIN_WAVES) * Math.log(OLD_HP_STEP)) / Math.log(HP_STEP)));
 
 // 最高記録から、始められる一番深いウェーブ（0 から）を決める
 export const deepStart = (best) => Math.max(0, Math.floor((best - START_BACK) / START_STEP) * START_STEP);

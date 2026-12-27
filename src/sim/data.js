@@ -116,9 +116,9 @@ export const MINE_TRIGGER = 6;
 
 // need は、たまるまでに倒す数（1 体の重みが 1 のとき）
 export const SKILLS = {
-  airstrike: { name: '空爆', summary: '道に爆弾が続けて落ちる', need: 30, damage: 25, blast: 44, count: 5, spacing: 40, firstTicks: 20, gapTicks: 8 },
+  airstrike: { name: '空爆', summary: '道に爆弾が続けて落ちる', need: 30, damage: 50, blast: 44, count: 5, spacing: 40, firstTicks: 20, gapTicks: 8 },
   freeze: { name: 'カチコチ波', summary: '全部の敵を止める', need: 40, ticks: 180 },
-  meteor: { name: 'メテオ', summary: '広い範囲を吹き飛ばす', need: 70, damage: 90, blast: 100, ticks: 48 },
+  meteor: { name: 'メテオ', summary: '広い範囲を吹き飛ばす', need: 70, damage: 400, blast: 100, ticks: 48 },
 };
 
 // こなごな：止まった敵が、大きい爆発から受けるダメージの倍率
@@ -212,7 +212,7 @@ export const STAGES = [
     path: points([[300, -30], [300, 90], [60, 90], [60, 205], [300, 205], [300, 320], [180, 320], [180, 560]]),
     pads: padsAt([[245, 35], [240, 262], [235, 390], [120, 147], [125, 262], [230, 147], [125, 390]]),
     startCoins: 600,
-    hpRate: 20,
+    hpRate: 23,
     hpRamp: 38,
     coinRate: 0.67,
     speedRate: 1,

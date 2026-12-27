@@ -39,10 +39,10 @@ function mixedType(run) {
   return built % 2 === 0 || others === 0 ? 'missile' : run.unlockedTowers[others - (((built - 1) / 2) % others)];
 }
 
-export function botInput(run) {
+export function botInput(run, typeOf = mixedType) {
   if (run.offer) return { tapPad: -1, card: pickCard(run) };
   const skill = pickSkill(run);
-  const buildType = mixedType(run);
+  const buildType = typeOf(run);
   let cheapest = -1;
   let cheapestCost = Infinity;
   for (let pad = 0; pad < run.stage.pads.length; pad++) {
@@ -56,6 +56,10 @@ export function botInput(run) {
   }
   return { tapPad: cheapestCost <= run.coins ? cheapest : -1, buildType, skill };
 }
+
+// 解放した種類を順に 1 つずつ建てる
+const everyType = (run) => run.unlockedTowers[run.towers.filter(Boolean).length % run.unlockedTowers.length];
+export const evenInput = (run) => botInput(run, everyType);
 
 export function playRun(stageIndex, seed, inputOf = botInput, research = {}, options = {}) {
   const run = createRun(stageIndex, seed, research, options);
@@ -88,7 +92,7 @@ function buyResearch(research, purse, cleared, first) {
 }
 
 // 1 周を終えたあとの無限モード。買い物をしながら、選べる一番深いウェーブから始め、すぐ負けたら手前に戻す
-export function playEndless(seed, research, times, inputOf = botInput) {
+export function playEndless(seed, research, times, inputOf = evenInput) {
   const nextSeed = createRng(seed);
   const owned = { ...research };
   const purse = Object.fromEntries(CURRENCIES.map(({ id }) => [id, 0]));

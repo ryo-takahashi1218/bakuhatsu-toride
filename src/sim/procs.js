@@ -7,6 +7,7 @@ import { burnTrail, drop, pushBack, shardRain, stormCloud } from './triggers.js'
 const HEAT_TICKS = 5 * TICKS_PER_SECOND;
 const BLASTS_PER_TICK = 12;
 const MERGE_TICKS = 6;
+const MERGE_MOST = 4;
 const EMBER_GAP_TICKS = 30;
 const SNOW_SLOW = 0.4;
 const SNOW_RADIUS = 36;
@@ -41,7 +42,7 @@ const FORK_TARGETS = 4;
 const FORK_RANGE = 70;
 
 export const createProcs = () => ({
-  queue: Array.from({ length: LIMITS.procs }, () => ({ alive: false, tick: 0, x: 0, y: 0, r: 0, damage: 0, kind: '', slot: -1, id: 0 })),
+  queue: Array.from({ length: LIMITS.procs }, () => ({ alive: false, tick: 0, x: 0, y: 0, r: 0, damage: 0, most: 0, kind: '', slot: -1, id: 0 })),
   embers: Array.from({ length: LIMITS.embers }, () => ({ alive: false, x: 0, y: 0, r: 0, left: 0, damage: 0, kind: '' })),
   snows: Array.from({ length: LIMITS.snows }, () => ({ alive: false, x: 0, y: 0, r: 0, left: 0 })),
   balls: Array.from({ length: LIMITS.balls }, () => ({ alive: false, x: 0, y: 0, left: 0, damage: 0, storm: false })),
@@ -60,7 +61,7 @@ export function addBlast(run, delay, x, y, r, damage, kind, slot = -1, id = 0) {
   let same = null;
   for (const item of queue) {
     if (!item.alive) {
-      Object.assign(item, { alive: true, tick: run.tick + delay, x, y, r, damage, kind, slot, id });
+      Object.assign(item, { alive: true, tick: run.tick + delay, x, y, r, damage, most: damage, kind, slot, id });
       return;
     }
     if (item.kind === kind) same = item;
@@ -71,8 +72,11 @@ export function addBlast(run, delay, x, y, r, damage, kind, slot = -1, id = 0) {
 // 少しの間に起きる同じ種類は 1 つにまとめる。大勢に当たる攻撃から、爆発があふれないように
 export function addOne(run, x, y, r, damage, kind) {
   const same = run.procs.queue.find((item) => item.alive && item.kind === kind);
-  if (same) same.damage += damage;
-  else addBlast(run, MERGE_TICKS, x, y, r, damage, kind);
+  if (same) {
+    // 固まった群れでは、当たった数だけ足すと、数の 2 乗で強くなってしまう
+    same.most = Math.max(same.most, damage);
+    same.damage = Math.min(same.damage + damage, same.most * MERGE_MOST);
+  } else addBlast(run, MERGE_TICKS, x, y, r, damage, kind);
 }
 
 export function onCrit(run, m, damage) {

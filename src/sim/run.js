@@ -15,7 +15,7 @@ import {
 } from './data.js';
 import { createPerks, drawOffer, takeCard } from './cards.js';
 import { ROUTES, end, explodeChains, landFalls, place } from './combat.js';
-import { BOOST, START_COINS_PER_WAVE, groupsOf, hpScaleOf, leakOf, payOf, startRush } from './endless.js';
+import { BOOST, groupsOf, hpScaleOf, leakOf, payOf, startCoinsOf, startRush } from './endless.js';
 import { createProcs, updateProcs } from './procs.js';
 import { createTriggers, onLeak, onThaw, onWaveStart, standUp, updateTriggers } from './triggers.js';
 import { TOP, ownedIds, researchEffects } from './research.js';
@@ -46,7 +46,7 @@ export function createRun(stageIndex, seed, research = {}, options = {}) {
     stageIndex,
     stage,
     effects,
-    coins: stage.startCoins + effects.extraCoins + from * START_COINS_PER_WAVE,
+    coins: stage.startCoins + effects.extraCoins + startCoinsOf(from, effects),
     coinsEarned: 0,
     coinRest: 0,
     fort: { hp, maxHp: hp },
