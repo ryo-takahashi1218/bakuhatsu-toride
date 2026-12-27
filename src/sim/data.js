@@ -89,9 +89,9 @@ export const TOWERS = {
     summary: '道に地雷を置く',
     volleyRate: 0.2,
     levels: [
-      { cost: 600, damage: 90, blast: 36, interval: 95, range: 100, max: 3 },
-      { cost: 800, damage: 120, blast: 42, interval: 88, range: 105, max: 4 },
-      { cost: 1600, damage: 165, blast: 50, interval: 80, range: 110, max: 5 },
+      { cost: 600, damage: 230, blast: 44, interval: 95, range: 100, max: 3 },
+      { cost: 800, damage: 310, blast: 50, interval: 88, range: 105, max: 4 },
+      { cost: 1600, damage: 420, blast: 58, interval: 80, range: 110, max: 5 },
     ],
   },
   mortar: {
@@ -99,9 +99,9 @@ export const TOWERS = {
     summary: '遠くへ大爆発を撃つ',
     volleyRate: 0.5,
     levels: [
-      { cost: 900, damage: 75, blast: 55, interval: 180, range: 230, flight: 60 },
-      { cost: 1100, damage: 105, blast: 62, interval: 170, range: 250, flight: 60 },
-      { cost: 2000, damage: 145, blast: 72, interval: 160, range: 270, flight: 60 },
+      { cost: 900, damage: 300, blast: 60, interval: 150, range: 230, flight: 60 },
+      { cost: 1100, damage: 420, blast: 68, interval: 140, range: 250, flight: 60 },
+      { cost: 2000, damage: 580, blast: 78, interval: 130, range: 270, flight: 60 },
     ],
   },
 };
@@ -234,7 +234,7 @@ export const STAGES = [
     path: points([[180, -30], [180, 70], [300, 70], [300, 200], [60, 200], [60, 340], [300, 340], [300, 450], [180, 450], [180, 560]]),
     pads: padsAt([[125, 50], [235, 265], [240, 395], [240, 130], [120, 270], [125, 145], [120, 400]]),
     startCoins: 1100,
-    hpRate: 125,
+    hpRate: 132,
     hpRamp: 64,
     coinRate: 0.63,
     speedRate: 1,

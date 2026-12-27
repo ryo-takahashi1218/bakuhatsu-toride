@@ -10,7 +10,7 @@ const LEAK_WAVES = 10;
 const START_COINS_PER_WAVE = 700;
 const START_BACK = 20;
 export const START_STEP = 5;
-export const RUSH_TICKS = 300 * TICKS_PER_SECOND;
+export const RUSH_TICKS = 330 * TICKS_PER_SECOND;
 const RUSH_SCALE = 3;
 const RUSH_LEAK = 0.02;
 // 節を全部最大にして威力を重ねても届かず、足し合わせても無限大にならない値

@@ -122,7 +122,7 @@ export const NODES = [
   { id: 'bo_sky', name: '雲からの落雷', branch: 'bolt', parent: 'bo_ball', currency: 'gears', max: 5, cost: 62, growth: 2, cleared: 2, amount: 2, changes: true, desc: '5 秒ごとに、敵の多い所へ威力 200% の雷が落ちる' },
   { id: 'bo_stun', name: 'しびれ', branch: 'bolt', parent: 'bo_sky', currency: 'gears', max: 5, cost: 83, growth: 2, cleared: 4, amount: 0.03, changes: true, desc: '電撃が当たると 3% で、0.3 秒動けなくなる' },
   { id: 'mine', name: 'ジライ工房', branch: 'mine', parent: 'bolt', currency: 'gears', max: 1, cost: 60, growth: 1, cleared: 3, desc: '道に地雷を置く設置物を使える' },
-  { id: 'mi_dmg', name: '地雷の火薬', branch: 'mine', parent: 'mine', currency: 'cores', max: null, cost: 510, growth: 1.4, tail: { from: 10, growth: 1.8 }, doubles: 6, cleared: 3, amount: 0.14, desc: '地雷の威力 +14%' },
+  { id: 'mi_dmg', name: '地雷の火薬', branch: 'mine', parent: 'mine', currency: 'cores', max: null, cost: 510, growth: 1.4, tail: { from: 10, growth: 1.8 }, doubles: 7, cleared: 3, amount: 0.14, desc: '地雷の威力 +14%' },
   { id: 'mi_rate', name: '手早い職人', branch: 'mine', parent: 'mi_dmg', currency: 'cores', max: 10, cost: 870, growth: 1.55, cleared: 3, amount: 0.05, desc: '地雷を置く速さ +5%' },
   { id: 'mi_range', name: '遠出する職人', branch: 'mine', parent: 'mi_rate', currency: 'cores', max: 6, cost: 1800, growth: 1.75, cleared: 3, amount: 0.04, desc: '地雷を置ける距離 +4%' },
   { id: 'mi_master', name: '地雷の極意', branch: 'mine', parent: 'mi_range', currency: 'gears', max: null, cost: 300, growth: 1.35, tail: { from: 10, growth: 1.75 }, cleared: 4, amount: 0.1, desc: '地雷の威力 ×1.1' },
