@@ -104,6 +104,12 @@ const USE = {
   },
 };
 
+// 硬い敵が来るステージでも使えるように、時間でもためる。無限モードでは、早い負けが増えるので足さない
+export function chargeByTime(run) {
+  if (run.stage.endless) return;
+  for (const skill of run.skills) fill(skill, SKILLS[skill.id].need / (SKILLS[skill.id].seconds * TICKS_PER_SECOND));
+}
+
 export function useSkill(run, id) {
   const skill = run.skills.find((candidate) => candidate.id === id);
   if (!skill?.ready) return;

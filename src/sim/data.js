@@ -57,9 +57,9 @@ export const TOWERS = {
     // 弾が貫く線の、敵の半径に足す幅
     lineWidth: 4,
     levels: [
-      { cost: 500, damage: 9, interval: 8, range: 100, shots: 1 },
-      { cost: 800, damage: 9, interval: 8, range: 105, shots: 2 },
-      { cost: 1600, damage: 12, interval: 7, range: 110, shots: 3 },
+      { cost: 500, damage: 12, interval: 8, range: 100, shots: 1 },
+      { cost: 800, damage: 12, interval: 8, range: 105, shots: 2 },
+      { cost: 1600, damage: 15, interval: 7, range: 110, shots: 3 },
     ],
   },
   frost: {
@@ -114,11 +114,11 @@ export const MINE_TIGHT_SPACING = 4;
 export const MINE_CARD_EXTRA = 1;
 export const MINE_TRIGGER = 6;
 
-// need は、たまるまでに倒す数（1 体の重みが 1 のとき）
+// need は、たまるまでに倒す数（1 体の重みが 1 のとき）。seconds は、1 体も倒さなくてもたまるまでの秒数
 export const SKILLS = {
-  airstrike: { name: '空爆', summary: '道に爆弾が続けて落ちる', need: 30, damage: 50, blast: 44, count: 5, spacing: 40, firstTicks: 20, gapTicks: 8 },
-  freeze: { name: 'カチコチ波', summary: '全部の敵を止める', need: 40, ticks: 180 },
-  meteor: { name: 'メテオ', summary: '広い範囲を吹き飛ばす', need: 70, damage: 400, blast: 100, ticks: 48 },
+  airstrike: { name: '空爆', summary: '道に爆弾が続けて落ちる', need: 30, seconds: 30, damage: 50, blast: 44, count: 5, spacing: 40, firstTicks: 20, gapTicks: 8 },
+  freeze: { name: 'カチコチ波', summary: '全部の敵を止める', need: 40, seconds: 45, ticks: 180 },
+  meteor: { name: 'メテオ', summary: '広い範囲を吹き飛ばす', need: 70, seconds: 60, damage: 1600, blast: 100, ticks: 48 },
 };
 
 // こなごな：止まった敵が、大きい爆発から受けるダメージの倍率
@@ -168,7 +168,7 @@ export const STAGES = [
     path: points([[290, -30], [290, 210], [70, 210], [70, 360], [290, 360], [290, 470], [180, 470], [180, 560]]),
     pads: padsAt([[235, 80], [230, 275], [235, 415], [130, 155], [125, 285], [235, 150], [120, 420]]),
     startCoins: 600,
-    hpRate: 0.77,
+    hpRate: 0.92,
     hpRamp: 60,
     coinRate: 0.66,
     speedRate: 1,
@@ -190,7 +190,7 @@ export const STAGES = [
     path: points([[60, -30], [60, 260], [180, 260], [180, 130], [300, 130], [300, 430], [180, 430], [180, 560]]),
     pads: padsAt([[115, 70], [240, 320], [235, 485], [240, 190], [120, 200], [120, 320], [240, 75]]),
     startCoins: 600,
-    hpRate: 5.2,
+    hpRate: 6.6,
     hpRamp: 42,
     coinRate: 0.68,
     speedRate: 1,
@@ -212,7 +212,7 @@ export const STAGES = [
     path: points([[300, -30], [300, 90], [60, 90], [60, 205], [300, 205], [300, 320], [180, 320], [180, 560]]),
     pads: padsAt([[245, 35], [240, 262], [235, 390], [120, 147], [125, 262], [230, 147], [125, 390]]),
     startCoins: 600,
-    hpRate: 23,
+    hpRate: 30,
     hpRamp: 38,
     coinRate: 0.67,
     speedRate: 1,
@@ -234,7 +234,7 @@ export const STAGES = [
     path: points([[180, -30], [180, 70], [300, 70], [300, 200], [60, 200], [60, 340], [300, 340], [300, 450], [180, 450], [180, 560]]),
     pads: padsAt([[125, 50], [235, 265], [240, 395], [240, 130], [120, 270], [125, 145], [120, 400]]),
     startCoins: 1100,
-    hpRate: 132,
+    hpRate: 185,
     hpRamp: 64,
     coinRate: 0.63,
     speedRate: 1,

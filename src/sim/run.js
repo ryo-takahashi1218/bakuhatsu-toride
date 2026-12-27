@@ -20,7 +20,7 @@ import { createProcs, updateProcs } from './procs.js';
 import { createTriggers, onLeak, onThaw, onWaveStart, standUp, updateTriggers } from './triggers.js';
 import { TOP, ownedIds, researchEffects } from './research.js';
 import { createRng } from './rng.js';
-import { useSkill } from './skills.js';
+import { chargeByTime, useSkill } from './skills.js';
 import { fireTowers, layMines, mineSpots, moveMissiles, updateMines } from './towers.js';
 
 // 縦横の両方の区間で横にずれて見えるように、x と y に同じ量を足す
@@ -127,6 +127,7 @@ export function step(run, input) {
   run.tick += 1;
   if (input.tapPad >= 0) tap(run, input.tapPad, input.buildType);
   if (input.skill) useSkill(run, input.skill);
+  chargeByTime(run);
   startWaveIfDue(run);
   spawnDue(run);
   moveMonsters(run);
