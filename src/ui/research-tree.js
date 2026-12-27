@@ -16,6 +16,10 @@ const MAX_PIPS = 5;
 const WIDE_COLUMNS = 3;
 const HOLD_MS = 400;
 const HOLD_REPEAT_MS = 70;
+// おまかせは何十段も買うので、続けるほど速くする
+const AUTO_FASTEST_MS = 25;
+// 1 回の防衛で買う節が 20 種類ほどになるころから、おまかせを出す
+const AUTO_CLEARED = 3;
 const SVG_NS = 'http://www.w3.org/2000/svg';
 const COMBO_SUMMARIES = { crumble: '止まった敵は、大きい爆発で 2 倍くだける' };
 
@@ -63,6 +67,7 @@ export function createResearchTree({ sprites, save, onBuy }) {
   const tabRoot = document.getElementById('branch-tabs');
   const picker = testId('branch-picker');
   const next = testId('next-buy');
+  const auto = testId('auto-buy');
   let current = BRANCHES[0].id;
   let locked = false;
   let target = null;
@@ -102,6 +107,37 @@ export function createResearchTree({ sprites, save, onBuy }) {
     holdTimer = setTimeout(repeat, HOLD_MS);
   }
   for (const type of ['pointerup', 'pointercancel', 'blur']) window.addEventListener(type, stopHold);
+
+  // おすすめを順に買う。解放は見せ場なので、1 つ買ったら止める
+  let autoCount = 0;
+  function buyNext() {
+    if (!target?.buyable) return false;
+    const { item } = target;
+    if (!buy(target)) return false;
+    autoCount += 1;
+    if (isUnlock(item)) return false;
+    info.hidden = false;
+    info.textContent = autoCount === 1 ? `${item.name} を買った` : `${item.name} など ${autoCount} 段 買った`;
+    return true;
+  }
+  auto.addEventListener('pointerdown', () => {
+    stopHold();
+    held = false;
+    autoCount = 0;
+    const repeat = () => {
+      held = true;
+      if (buyNext()) holdTimer = setTimeout(repeat, Math.max(AUTO_FASTEST_MS, HOLD_REPEAT_MS - autoCount));
+    };
+    holdTimer = setTimeout(repeat, HOLD_MS);
+  });
+  auto.addEventListener('click', () => {
+    if (!held) {
+      autoCount = 0;
+      buyNext();
+    }
+    held = false;
+  });
+  auto.addEventListener('contextmenu', (event) => event.preventDefault());
 
   function createNode(item, tree, lines, cells) {
     const button = element('button', 'research', tree);
@@ -229,6 +265,8 @@ export function createResearchTree({ sprites, save, onBuy }) {
   function renderNext() {
     target = recommend();
     next.disabled = locked || !target;
+    auto.hidden = save.cleared < AUTO_CLEARED;
+    auto.disabled = locked || !target?.buyable;
     next.classList.toggle('ready', Boolean(target?.buyable));
     delete next.dataset.node;
     nextPrice.replaceChildren();
