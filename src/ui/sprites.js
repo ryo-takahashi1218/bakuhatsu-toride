@@ -740,7 +740,7 @@ function drawFortress(ctx, stage) {
 }
 
 // 連続撃破の数の色。続くほど熱くなる
-const COMBO_COLORS = ['#ffffff', '#ffd23d', '#ff9a2e', '#ff5252'];
+const COMBO_COLORS = ['#ffffff', '#ffd23d', '#ff9a2e', '#ff5252', '#ff7be0', '#7df0ff'];
 
 // 数字は、この大きさで焼いておき、伸び縮みさせて使う
 export const COMBO_DIGIT_PX = 24;
@@ -924,6 +924,7 @@ export function createSprites({ field, path, pads, scale = DEFAULT_SCALE }) {
     coins: COIN_WIDTHS.map((width) => makeSprite(scale, 7, 7, (ctx) => drawCoinFace(ctx, width))),
     comboLabels: COMBO_COLORS.map((color) => makeSprite(scale, 28, 10, (ctx) => comboText(ctx, 'れんぱつ', 0, 12, true, color))),
     comboOutline: comboDigits(scale, true, ''),
+    crowdLabels: COMBO_COLORS.map((color) => makeSprite(scale, 12, 14, (ctx) => comboText(ctx, '体', 0, 17, true, color))),
     comboDigits: COMBO_COLORS.map((color) => comboDigits(scale, false, color)),
     effects: createEffectSprites(scale, field),
   };

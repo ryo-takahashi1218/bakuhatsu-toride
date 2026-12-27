@@ -1,6 +1,6 @@
 import { FORT, LIMITS } from '../sim/data.js';
 import {
-  blowAway, breachFort, countKill, dropCoins, dropTower, explode, flinch, forgetSlot, launch, refuseTap, shatterIce, showBanner, startFinale,
+  beginBlast, blowAway, breachFort, countKill, dropCoins, dropTower, endBlasts, explode, flinch, forgetSlot, launch, refuseTap, shatterIce, showBanner, startFinale,
   splitOut, upgradeTower,
 } from './fx.js';
 import { flavorExplosion, showAddedBlast, showUnlockEvent } from './fx-unlocks.js';
@@ -31,6 +31,7 @@ export function showEvents(fx, run, events) {
         break;
       }
       case 'explode':
+        beginBlast(fx, event.x, event.y);
         if (showAddedBlast(fx, event)) break;
         explode(fx, event.x, event.y, event.r, event.power);
         flavorExplosion(fx, event.kind, event.x, event.y, event.r);
@@ -75,4 +76,5 @@ export function showEvents(fx, run, events) {
         showUnlockEvent(fx, run, event);
     }
   }
+  endBlasts(fx);
 }

@@ -5,7 +5,7 @@ import {
 } from './sprites.js';
 import { bodyFit, drawFrozen, drawSlowRing } from './fx-unlocks.js';
 
-export const FX_LIMITS = { particles: 520, corpses: 60, coins: 40, scorches: 40 };
+export const FX_LIMITS = { particles: 520, corpses: 60, coins: 40, scorches: 40, crowds: 3 };
 // これを超えたら、煙の尾などの飾りを出さず、爆発の粒子に場所を残す
 const TRAIL_LIMIT = 340;
 
@@ -54,7 +54,9 @@ const ICE_SHARDS = 5;
 const COMBO_FRAMES = 45;
 const COMBO_SHOW = 10;
 const COMBO_POP_FRAMES = 16;
-const COMBO_MILESTONES = [50, 100, 300];
+const COMBO_MILESTONES = [50, 100, 300, 500, 1000];
+// これより大きくすると、4 桁のときに台座へ重なる
+const COMBO_HEAT_MAX = 3;
 // どのステージも台座は中央寄りなので、右端の、取ったカードより下に 2 段で出す
 const COMBO_X = 6;
 const COMBO_Y = 138;
@@ -62,6 +64,12 @@ const COMBO_LABEL_GAP = 20;
 // 文字の大きさに対する、数字の間隔
 const COMBO_DIGIT_STEP = 0.64;
 const COMBO_LABEL_HALF = 24;
+// 1 回の爆発でまとめて倒した数。少ない数は出さず、続けて起きたときは多いほうを優先する
+const CROWD_KILLS = [10, 20, 30];
+const CROWD_FRAMES = 46;
+const CROWD_GAP = 14;
+const CROWD_RISE = 26;
+const CROWD_MARGIN = 34;
 const HP_BAR_FRAMES = 90;
 const STEP_FRAMES = { tokoru: 7, ganko: 10, pukaru: 3, barara: 8, chibirara: 6, shuba: 4 };
 const AFTERIMAGE_ALPHAS = [0.42, 0.26, 0.13];
@@ -146,6 +154,9 @@ export function createFx({ sprites, field, pads, slots, seed = 1, calm = false, 
     shake: { x: 0, y: 0 },
     hitStop: 0,
     killsInBlast: 0,
+    crowdBlast: { x: 0, y: 0, kills: 0 },
+    crowds: pool(FX_LIMITS.crowds, () => ({ x: 0, y: 0, kills: 0, left: 0 })),
+    nextCrowd: 0,
     sinceFlash: FLASH_GAP,
     dangerLeft: 0,
     whiteoutLeft: 0,
@@ -181,6 +192,7 @@ export function fxStats(fx) {
   return {
     particles: fx.particleCount,
     combo: fx.comboLeft > 0 ? fx.combo : 0,
+    crowds: fx.crowds.filter(({ left }) => left > 0).map(({ kills }) => kills),
     swept: fx.gone.reduce((sum, gone) => sum + gone, 0),
     corpses: fx.corpseCount,
     coins: fx.coinCount,
@@ -411,6 +423,7 @@ export function blowAway(fx, kind, x, y, dx, dy, byBlast = true) {
   const { effects } = fx.sprites;
   // 止めるのは、1 回の爆発でまとめて倒したときだけ
   if (byBlast && ++fx.killsInBlast === HIT_STOP_KILLS) fx.hitStop = HIT_STOP_FRAMES;
+  if (byBlast) fx.crowdBlast.kills++;
   addGlow(fx, effects.glowWhite, x, y, fieldRadius(kind) * 1.7, 6, 0.8);
   if (fx.corpseCount === FX_LIMITS.corpses) popCorpse(fx, 0);
 
@@ -542,7 +555,36 @@ export function countKill(fx) {
   fx.comboLeft = COMBO_FRAMES;
   if (!COMBO_MILESTONES.includes(fx.combo)) return;
   fx.comboPop = COMBO_POP_FRAMES;
-  addSparkles(fx, fx.field.w - 36, COMBO_Y, 14, 36);
+  addSparkles(fx, fx.field.w - 36, COMBO_Y, 10 + 5 * heatOf(COMBO_MILESTONES, fx.combo), 36);
+}
+
+const heatOf = (steps, count) => steps.filter((step) => count >= step).length;
+
+// 爆発ごとに倒した数を数え直す。終わった爆発が大勢を倒していたら、その場所に数を出す
+export function beginBlast(fx, x, y) {
+  const { crowdBlast } = fx;
+  const { kills } = crowdBlast;
+  if (kills >= CROWD_KILLS[0]) showCrowd(fx, crowdBlast.x, crowdBlast.y, kills);
+  Object.assign(crowdBlast, { x, y, kills: 0 });
+}
+
+export const endBlasts = (fx) => beginBlast(fx, 0, 0);
+
+function showCrowd(fx, x, y, kills) {
+  const last = fx.crowds[(fx.nextCrowd + fx.crowds.length - 1) % fx.crowds.length];
+  if (last.left > CROWD_FRAMES - CROWD_GAP && last.kills >= kills) return;
+  const slot = last.left > CROWD_FRAMES - CROWD_GAP ? last : fx.crowds[fx.nextCrowd];
+  if (slot !== last) fx.nextCrowd = (fx.nextCrowd + 1) % fx.crowds.length;
+  const heat = heatOf(CROWD_KILLS, kills);
+  Object.assign(slot, {
+    x: Math.max(CROWD_MARGIN, Math.min(fx.field.w - CROWD_MARGIN, x)),
+    y: Math.max(CROWD_MARGIN + CROWD_RISE, Math.min(fx.field.h - CROWD_MARGIN, y)),
+    kills,
+    left: CROWD_FRAMES,
+  });
+  addGlow(fx, fx.sprites.effects.glowGold, x, y, 50 + heat * 22, 20, 1);
+  for (let i = 0; i < heat; i++) addRing(fx, x, y, 14, 60 + i * 34, 20 + i * 6, 7 - i);
+  addSparkles(fx, x, y, 6 + heat * 6, 40 + heat * 16);
 }
 
 export function startFinale(fx, { won, x, y, path, monsters }) {
@@ -706,6 +748,7 @@ export function advanceFx(fx) {
   if (fx.fortJolt > 0) fx.fortJolt--;
   if (fx.comboLeft > 0) fx.comboLeft--;
   if (fx.comboPop > 0) fx.comboPop--;
+  for (const crowd of fx.crowds) if (crowd.left > 0) crowd.left--;
   if (fx.banner.left > 0) fx.banner.left--;
   if (fx.dangerLeft > 0) fx.dangerLeft--;
   if (fx.whiteoutLeft > 0) fx.whiteoutLeft--;
@@ -949,24 +992,49 @@ export function drawFxAir(ctx, fx) {
   }
 }
 
-// 揺れをかけずに、いちばん上に描く分
-function drawCombo(ctx, fx) {
-  if (fx.comboLeft <= 0 || fx.combo < COMBO_SHOW) return;
-  const heat = COMBO_MILESTONES.filter((milestone) => fx.combo >= milestone).length;
-  const size = 16 + heat * 3 + (fx.comboPop / COMBO_POP_FRAMES) * 6;
-  const { comboDigits, comboOutline, comboLabels } = fx.sprites;
+// right は、一番右の数字の右端
+function drawCount(ctx, fx, count, right, y, size, heat) {
+  const { comboDigits, comboOutline } = fx.sprites;
   const step = size * COMBO_DIGIT_STEP;
   // 縁を全部描いてから数字を重ね、隣の数字の縁で欠けないようにする
   for (const digits of [comboOutline, comboDigits[heat]]) {
-    let x = fx.field.w - COMBO_X - step / 2;
-    for (let rest = fx.combo; rest > 0; rest = Math.floor(rest / 10), x -= step) {
-      drawSprite(ctx, digits[rest % 10], x, COMBO_Y, size / COMBO_DIGIT_PX);
+    let x = right - step / 2;
+    for (let rest = count; rest > 0; rest = Math.floor(rest / 10), x -= step) {
+      drawSprite(ctx, digits[rest % 10], x, y, size / COMBO_DIGIT_PX);
     }
   }
+}
+
+function drawCrowds(ctx, fx) {
+  for (const { x, y, kills, left } of fx.crowds) {
+    if (left <= 0) continue;
+    const age = CROWD_FRAMES - left;
+    const heat = heatOf(CROWD_KILLS, kills);
+    const size = (22 + heat * 5) * (1 + 0.6 * Math.max(0, 1 - age / 7));
+    const step = size * COMBO_DIGIT_STEP;
+    const digits = String(kills).length;
+    const label = (size / COMBO_DIGIT_PX) * 0.9;
+    const top = y - CROWD_RISE * Math.min(1, age / 18);
+    const width = digits * step + size * 0.7;
+    ctx.globalAlpha = Math.min(1, left / 12);
+    drawCount(ctx, fx, kills, x - width / 2 + digits * step, top, size, heat);
+    drawSprite(ctx, fx.sprites.crowdLabels[heat], x + width / 2 - size * 0.35, top + size * 0.1, label);
+  }
+  ctx.globalAlpha = 1;
+}
+
+// 揺れをかけずに、いちばん上に描く分
+function drawCombo(ctx, fx) {
+  if (fx.comboLeft <= 0 || fx.combo < COMBO_SHOW) return;
+  const heat = heatOf(COMBO_MILESTONES, fx.combo);
+  const size = 16 + Math.min(COMBO_HEAT_MAX, heat) * 3 + (fx.comboPop / COMBO_POP_FRAMES) * 6;
+  const { comboLabels } = fx.sprites;
+  drawCount(ctx, fx, fx.combo, fx.field.w - COMBO_X, COMBO_Y, size, heat);
   drawSprite(ctx, comboLabels[heat], fx.field.w - COMBO_X - COMBO_LABEL_HALF, COMBO_Y + COMBO_LABEL_GAP);
 }
 
 export function drawFxScreen(ctx, fx) {
+  drawCrowds(ctx, fx);
   drawCombo(ctx, fx);
   const { field, banner } = fx;
   if (banner.left > 0) {
