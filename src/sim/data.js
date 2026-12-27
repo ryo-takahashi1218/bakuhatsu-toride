@@ -1,4 +1,7 @@
+import { NODES } from './nodes.js';
+
 export const TICKS_PER_SECOND = 60;
+
 export const FIELD = { w: 360, h: 600 };
 
 export const PATH = [
@@ -29,7 +32,7 @@ export const PADS = [
 export const MONSTERS = {
   tokoru: { name: 'トコル', r: 7, hp: 10, speed: 112, coins: 30, leak: 1, resist: 0 },
   ganko: { name: 'ガンコ', r: 10, hp: 45, speed: 80, coins: 70, leak: 2, resist: 0.7, armored: true },
-  pukaru: { name: 'プカル', r: 7, hp: 8, speed: 152, coins: 40, leak: 1, resist: 0, flying: true },
+  pukaru: { name: 'プカル', r: 7, hp: 14, speed: 280, coins: 40, leak: 1, resist: 0 },
   barara: { name: 'バララ', r: 9, hp: 24, speed: 100, coins: 60, leak: 2, resist: 0.3, splitInto: 'chibirara', splitCount: 3 },
   chibirara: { name: 'チビララ', r: 5, hp: 8, speed: 132, coins: 10, leak: 1, resist: 0 },
   shuba: { name: 'シュバ', r: 6, hp: 16, speed: 298, coins: 50, leak: 1, resist: 0.2, chargeTicks: 60, dashTicks: 42 },
@@ -106,6 +109,7 @@ export const TOWERS = {
 export const BOLT_JUMP_RANGE = 60;
 export const MINE_SPACING = 30;
 export const MINE_CLOSE_SPACING = 8;
+export const MINE_TIGHT_SPACING = 4;
 // 「二枚仕掛け」で、置く数と上限に足す倍数
 export const MINE_CARD_EXTRA = 1;
 export const MINE_TRIGGER = 6;
@@ -141,7 +145,7 @@ export const STAGES = [
     path: PATH,
     pads: PADS,
     startCoins: 1200,
-    hpRate: 0.3,
+    hpRate: 0.34,
     hpRamp: 8,
     worthRate: 1.4,
     coinRate: 0.72,
@@ -190,7 +194,7 @@ export const STAGES = [
     hpRamp: 42,
     coinRate: 0.68,
     speedRate: 1,
-    coreRate: 0.8,
+    coreRate: 1,
     pay: 3,
     waves: [
       [group('tokoru', 50, 7)],
@@ -208,11 +212,11 @@ export const STAGES = [
     path: points([[300, -30], [300, 90], [60, 90], [60, 205], [300, 205], [300, 320], [180, 320], [180, 560]]),
     pads: padsAt([[245, 35], [240, 262], [235, 390], [120, 147], [125, 262], [230, 147], [125, 390]]),
     startCoins: 600,
-    hpRate: 16.5,
+    hpRate: 20,
     hpRamp: 38,
     coinRate: 0.67,
     speedRate: 1,
-    coreRate: 1.6,
+    coreRate: 1.7,
     pay: 6,
     waves: [
       [group('tokoru', 60, 7)],
@@ -230,11 +234,11 @@ export const STAGES = [
     path: points([[180, -30], [180, 70], [300, 70], [300, 200], [60, 200], [60, 340], [300, 340], [300, 450], [180, 450], [180, 560]]),
     pads: padsAt([[125, 50], [235, 265], [240, 395], [240, 130], [120, 270], [125, 145], [120, 400]]),
     startCoins: 1100,
-    hpRate: 48,
+    hpRate: 125,
     hpRamp: 64,
     coinRate: 0.63,
     speedRate: 1,
-    coreRate: 1.9,
+    coreRate: 4.2,
     pay: 9,
     waves: [
       [group('tokoru', 70, 7)],
@@ -253,14 +257,15 @@ export const WAVE_FIRST_SEC = 1;
 export const WAVE_INTERVAL_SEC = 10;
 export const WAVE_CLEAR_DELAY_SEC = 0.5;
 
-// どの台座もジライ工房で「二枚仕掛け」を取った数
+// どの台座もジライ工房で、「地雷の在庫」を買い切って「二枚仕掛け」を取った数。空から落とす分も空けておく
+const AIR_MINES = 16;
 const MAX_MINES = Math.max(...STAGES.map((stage) => stage.pads.length))
-  * Math.max(...TOWERS.mine.levels.map((level) => level.max)) * (1 + MINE_CARD_EXTRA);
+  * (Math.max(...TOWERS.mine.levels.map((level) => level.max)) + NODES.find(({ id }) => id === 'mi_max').max) * (1 + MINE_CARD_EXTRA) + AIR_MINES;
 // 同時に出る敵の数。ほかの上限もここから決まる
 export const CROWD = 400;
 // 残りは設置物とスキルのために空けておく
 export const CARD_FALLS = Math.ceil(CROWD / 8);
-export const LIMITS = { monsters: CROWD, missiles: 64, chains: Math.ceil(CROWD / 4), mines: MAX_MINES, falls: 48 + CARD_FALLS, zapPoints: 20 };
+export const LIMITS = { monsters: CROWD, missiles: 64, chains: Math.ceil(CROWD / 4), mines: MAX_MINES, falls: 48 + CARD_FALLS, zapPoints: 20, procs: 48, embers: 24, snows: 24, balls: 8 };
 
 const bodies = ({ kind, count }) => count * (1 + (MONSTERS[kind].splitCount ?? 0));
 export const totalOf = (stage) => stage.waves.flat().reduce((sum, item) => sum + bodies(item), 0);
@@ -270,6 +275,10 @@ for (const stage of STAGES) {
   stage.worth = (WORTH_TOTAL * (stage.worthRate ?? 1)) / totalOf(stage);
   stage.coinWorth = stage.worth * stage.coinRate;
 }
+
+// 無限モード。最後のステージと同じ地図で、負けるまで続く。番号は最後のステージの次
+export const ENDLESS = { ...STAGES.at(-1), name: '終わらない火口', endless: true, coreRate: STAGES.at(-1).coreRate / 3 };
+export const stageOf = (index) => STAGES[index] ?? ENDLESS;
 
 export const CURRENCIES = [
   { id: 'cores', name: 'コア', how: '攻撃を当てる' },

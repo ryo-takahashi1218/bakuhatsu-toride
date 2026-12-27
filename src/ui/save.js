@@ -1,5 +1,5 @@
 import { STAGES } from '../sim/data.js';
-import { RESEARCH } from '../sim/research.js';
+import { RESEARCH, TOP, maxLevel } from '../sim/research.js';
 
 export const SAVE_KEY = 'monster-td-save-v1';
 
@@ -8,7 +8,7 @@ function countOf(value, max) {
 }
 
 function researchOf(research) {
-  const levels = RESEARCH.map(({ id, costs }) => [id, countOf(research?.[id], costs.length)]);
+  const levels = RESEARCH.map((item) => [item.id, countOf(research?.[item.id], maxLevel(item))]);
   return Object.fromEntries(levels.filter(([, level]) => level > 0));
 }
 
@@ -21,11 +21,13 @@ export function normalizeSave(data) {
       ...(data?.guides?.tray === true && { tray: true }),
       ...(data?.guides?.skill === true && { skill: true }),
     },
-    cores: countOf(data?.cores, Number.MAX_SAFE_INTEGER),
-    gears: countOf(data?.gears, Number.MAX_SAFE_INTEGER),
-    gems: countOf(data?.gems, Number.MAX_SAFE_INTEGER),
+    cores: countOf(data?.cores, TOP),
+    gears: countOf(data?.gears, TOP),
+    gems: countOf(data?.gems, TOP),
     research: researchOf(data?.research),
     cleared: countOf(data?.cleared, STAGES.length),
+    // 無限モードで届いた一番先のウェーブ
+    best: countOf(data?.best, Number.MAX_SAFE_INTEGER),
     played: data?.played === true,
     calm: data?.calm === true,
     ...(data?.muted === true && { muted: true }),

@@ -1,0 +1,58 @@
+// 無限モード：続くウェーブの数と硬さ、もらえる量、必ず決着させるラッシュ
+import { TICKS_PER_SECOND } from './data.js';
+
+const LOOP = 4;
+const CROWD_STEP = 0.02;
+const CROWD_MAX = 1.6;
+const HP_STEP = 1.15;
+const LEAK_WAVES = 10;
+export const START_COINS_PER_WAVE = 700;
+const START_BACK = 20;
+export const START_STEP = 5;
+export const RUSH_TICKS = 300 * TICKS_PER_SECOND;
+const RUSH_SCALE = 3;
+const RUSH_LEAK = 0.02;
+// 節を全部最大にして威力を重ねても届かず、足し合わせても無限大にならない値
+const HP_TOP = 1e290;
+export const BOOST = { damage: 1.25, cost: 1.5 };
+
+const over = ({ stage }, wave) => Math.max(0, wave - stage.waves.length + 1);
+
+// 並びを使い切ったら、後ろの LOOP 個を、数を増やしながらくり返す
+export function groupsOf(run, wave) {
+  const { waves } = run.stage;
+  if (wave < waves.length) return waves[wave];
+  const scale = Math.min(CROWD_MAX, 1 + CROWD_STEP * over(run, wave));
+  return waves[waves.length - LOOP + ((wave - waves.length) % LOOP)].map((group) => ({ ...group, count: Math.round(group.count * scale) }));
+}
+
+export function hpScaleOf(run, wave) {
+  const last = run.stage.waves.length - 1;
+  const progressed = last > 0 ? Math.min(1, wave / last) : 0;
+  const scale = run.stage.hpRate * (1 + run.stage.hpRamp * progressed ** 2);
+  return run.stage.endless ? Math.min(HP_TOP, scale * HP_STEP ** over(run, wave) * run.rushScale) : scale;
+}
+
+export function leakOf(run, m, leak) {
+  if (!run.stage.endless) return leak;
+  const damage = leak * (1 + Math.floor(m.wave / LEAK_WAVES));
+  return run.rush > 0 ? Math.max(damage, Math.ceil(run.fort.maxHp * RUSH_LEAK)) : damage;
+}
+
+export const payOf = ({ stage }, wave) => (stage.endless ? Math.floor(stage.pay * Math.sqrt(wave)) : stage.pay);
+
+// 時間を過ぎたら、ウェーブのたびに、もう出ている敵も硬くする。倍率も増え、どんな威力でもいつか追い越す
+export function startRush(run) {
+  if (!run.stage.endless || run.tick < RUSH_TICKS) return;
+  run.rush += 1;
+  const scale = RUSH_SCALE ** run.rush;
+  run.rushScale = Math.min(HP_TOP, run.rushScale * scale);
+  for (const m of run.monsters) {
+    if (!m.alive) continue;
+    m.hp = Math.min(HP_TOP, m.hp * scale);
+    m.maxHp = Math.min(HP_TOP, m.maxHp * scale);
+  }
+}
+
+// 最高記録から、始められる一番深いウェーブ（0 から）を決める
+export const deepStart = (best) => Math.max(0, Math.floor((best - START_BACK) / START_STEP) * START_STEP);

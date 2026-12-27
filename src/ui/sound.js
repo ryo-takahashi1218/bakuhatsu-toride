@@ -36,6 +36,7 @@ function namesOf(event) {
     case 'zap':
     case 'frost':
     case 'lob':
+    case 'fortShot':
       return ['shot'];
     case 'explode':
       return [BIG_KINDS.has(event.kind) || event.power >= BIG_POWER ? 'bigBoom' : 'boom'];

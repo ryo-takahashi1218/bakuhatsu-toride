@@ -1,13 +1,13 @@
 import { MONSTERS } from '../sim/data.js';
 import {
-  EFFECT_RADIUS, MONSTER_LOOKS, TURRET_LIFT, UI_FONT, WALK_STEPS, createRandom, damageStageOf, drawFort, drawPriceTag, fieldSizeOf,
+  COMBO_DIGIT_PX, EFFECT_RADIUS, MONSTER_LOOKS, TURRET_LIFT, UI_FONT, WALK_STEPS, createRandom, damageStageOf, drawFort, drawPriceTag, fieldSizeOf,
   drawShadow, drawSprite, drawTurnedSprite, facingOf,
 } from './sprites.js';
-import { bodyFit, drawChill } from './fx-unlocks.js';
+import { bodyFit, drawFrozen, drawSlowRing } from './fx-unlocks.js';
 
-export const FX_LIMITS = { particles: 700, corpses: 60, coins: 40, scorches: 40 };
+export const FX_LIMITS = { particles: 520, corpses: 60, coins: 40, scorches: 40 };
 // これを超えたら、煙の尾などの飾りを出さず、爆発の粒子に場所を残す
-const TRAIL_LIMIT = 460;
+const TRAIL_LIMIT = 340;
 
 const TAU = Math.PI * 2;
 const PASS = { matter: 0, light: 1, top: 2 };
@@ -30,6 +30,8 @@ const WHITEOUT_ALPHA = 0.25;
 
 const HURT_FRAMES = 14;
 const WHITE_FRAMES = 4;
+const SPARKED_PER_FRAME = 10;
+const WHITES_PER_FRAME = 60;
 // 大勢が重なると白い塊になるので薄くする
 const WHITE_ALPHA = { base: 0.15, fade: 0.25 };
 // これより上の敵は、同じ行にまとめて描く
@@ -53,13 +55,14 @@ const COMBO_FRAMES = 45;
 const COMBO_SHOW = 10;
 const COMBO_POP_FRAMES = 16;
 const COMBO_MILESTONES = [50, 100, 300];
-const COMBO_COLORS = ['#ffffff', '#ffd23d', '#ff9a2e', '#ff5252'];
 // どのステージも台座は中央寄りなので、右端の、取ったカードより下に 2 段で出す
 const COMBO_X = 6;
 const COMBO_Y = 138;
 const COMBO_LABEL_GAP = 20;
+// 文字の大きさに対する、数字の間隔
+const COMBO_DIGIT_STEP = 0.64;
+const COMBO_LABEL_HALF = 24;
 const HP_BAR_FRAMES = 90;
-const FLY_HEIGHT = 15;
 const STEP_FRAMES = { tokoru: 7, ganko: 10, pukaru: 3, barara: 8, chibirara: 6, shuba: 4 };
 const AFTERIMAGE_ALPHAS = [0.42, 0.26, 0.13];
 const AFTERIMAGE_GAP = 8;
@@ -116,6 +119,10 @@ export function createFx({ sprites, field, pads, slots, seed = 1, calm = false, 
     nextScorch: 0,
     hurtLeft: new Int16Array(slots),
     whiteLeft: new Int16Array(slots),
+    flinchedAt: new Int32Array(slots).fill(-1),
+    whites: 0,
+    sparkFrame: -1,
+    sparked: 0,
     barLeft: new Int16Array(slots),
     hopLeft: new Int16Array(slots),
     hopFrames: new Int16Array(slots),
@@ -361,6 +368,7 @@ export function trailMissile(fx, slot, x, y, vx, vy) {
 export function forgetSlot(fx, slot) {
   fx.hurtLeft[slot] = 0;
   fx.whiteLeft[slot] = 0;
+  fx.flinchedAt[slot] = -1;
   fx.barLeft[slot] = 0;
   fx.hopLeft[slot] = 0;
   fx.shiftX[slot] = 0;
@@ -378,11 +386,19 @@ function hop(fx, slot, frames, height) {
 export function flinch(fx, slot, monster) {
   const { effects } = fx.sprites;
   const look = MONSTER_LOOKS[monster.kind];
-  fx.hurtLeft[slot] = HURT_FRAMES;
-  fx.whiteLeft[slot] = WHITE_FRAMES;
-  fx.barLeft[slot] = HP_BAR_FRAMES;
-  hop(fx, slot, HOP_FRAMES, HOP_HEIGHT);
-  addSparks(fx, monster.x, monster.y - look.r * 0.4, 4, 2.4, 0.8);
+  // 同じフレームに何度当たっても、ひるみは 1 回。火花も数を決め、大勢に当たっても爆発の炎を押し出さない
+  if (fx.flinchedAt[slot] !== fx.frame) {
+    fx.flinchedAt[slot] = fx.frame;
+    fx.hurtLeft[slot] = HURT_FRAMES;
+    fx.whiteLeft[slot] = WHITE_FRAMES;
+    fx.barLeft[slot] = HP_BAR_FRAMES;
+    hop(fx, slot, HOP_FRAMES, HOP_HEIGHT);
+    if (fx.sparkFrame !== fx.frame) {
+      fx.sparkFrame = fx.frame;
+      fx.sparked = 0;
+    }
+    if (fx.sparked++ < SPARKED_PER_FRAME) addSparks(fx, monster.x, monster.y - look.r * 0.4, 4, 2.4, 0.8);
+  }
 
   const stage = damageStageOf(monster.kind, monster.hp, monster.maxHp);
   for (let lost = fx.stageSeen[slot]; lost < stage; lost++) {
@@ -805,8 +821,10 @@ export function drawMonsterShadows(ctx, fx, monsters) {
     if (!monster.alive || fx.gone[slot]) continue;
     const r = fieldRadius(monster.kind);
     const shift = shiftLeft(fx, slot);
-    const size = monster.flying ? r * 0.8 : r * 1.15;
-    drawShadow(ctx, fx.sprites, monster.x + fx.shiftX[slot] * shift, monster.y + fx.shiftY[slot] * shift + r * 0.65, size);
+    const x = monster.x + fx.shiftX[slot] * shift;
+    const y = monster.y + fx.shiftY[slot] * shift;
+    if (monster.slow && !monster.frozen) drawSlowRing(ctx, fx, monster, x, y, r);
+    else drawShadow(ctx, fx.sprites, x, y + r * 0.65, r * 1.15);
   }
 }
 
@@ -817,10 +835,9 @@ function drawMonster(ctx, fx, monster, slot) {
   const damage = damageStageOf(kind, monster.hp, monster.maxHp);
   const facing = facingOf(monster.dirX, monster.dirY);
   const shift = shiftLeft(fx, slot);
-  const hovering = monster.flying ? FLY_HEIGHT + Math.sin(fx.frame * 0.09 + slot) * 2 : 0;
   const tremble = monster.charging ? Math.sin(fx.frame * 2.6) * 1.3 : 0;
   const x = monster.x + fx.shiftX[slot] * shift + tremble;
-  const y = monster.y + fx.shiftY[slot] * shift - r * 0.3 - hopLift(fx, slot) - hovering;
+  const y = monster.y + fx.shiftY[slot] * shift - r * 0.3 - hopLift(fx, slot);
   const hurt = fx.hurtLeft[slot] > 0 || monster.staggered;
   const step = monster.charging || monster.frozen ? 1 : Math.floor((fx.frame + slot * 5) / STEP_FRAMES[kind]) % WALK_STEPS;
   const sprite = hurt ? set.hit[damage][facing] : set.walk[damage][facing][step];
@@ -832,12 +849,13 @@ function drawMonster(ctx, fx, monster, slot) {
     ctx.globalAlpha = 1;
   }
   drawSprite(ctx, sprite, x, y);
-  if (fx.whiteLeft[slot] > 0) {
+  // 大勢が同時に光るときは、フレームごとに交代で白くする
+  if (fx.whiteLeft[slot] > 0 && (++fx.whites <= WHITES_PER_FRAME || (slot + fx.frame) % 4 === 0)) {
     ctx.globalAlpha = WHITE_ALPHA.base + WHITE_ALPHA.fade * (fx.whiteLeft[slot] / WHITE_FRAMES);
     drawSprite(ctx, set.white[damage][facing], x, y);
     ctx.globalAlpha = 1;
   }
-  if (monster.frozen || monster.slow) drawChill(ctx, fx, monster, x, y, r);
+  if (monster.frozen) drawFrozen(ctx, fx, x, y, r);
   if (fx.barLeft[slot] > 0 && (MONSTERS[kind].armored)) {
     const width = r * 2;
     const top = y - r * 1.5 - 5;
@@ -850,12 +868,13 @@ function drawMonster(ctx, fx, monster, slot) {
 }
 
 // y の行ごとに分けて、奥の行から描く。数が多いので挿入ソートは使わない
-export function drawMonsters(ctx, fx, monsters, flying) {
+export function drawMonsters(ctx, fx, monsters) {
   const rowNext = fx.drawOrder;
+  fx.whites = 0;
   rowHead.fill(-1);
   for (let slot = monsters.length - 1; slot >= 0; slot--) {
     const monster = monsters[slot];
-    if (!monster.alive || fx.gone[slot] || monster.flying !== flying) continue;
+    if (!monster.alive || fx.gone[slot]) continue;
     const row = Math.max(0, Math.min(ROWS - 1, (monster.y + ROW_TOP) | 0));
     rowNext[slot] = rowHead[row];
     rowHead[row] = slot;
@@ -935,18 +954,16 @@ function drawCombo(ctx, fx) {
   if (fx.comboLeft <= 0 || fx.combo < COMBO_SHOW) return;
   const heat = COMBO_MILESTONES.filter((milestone) => fx.combo >= milestone).length;
   const size = 16 + heat * 3 + (fx.comboPop / COMBO_POP_FRAMES) * 6;
-  const x = fx.field.w - COMBO_X;
-  ctx.textAlign = 'right';
-  ctx.textBaseline = 'middle';
-  ctx.lineJoin = 'round';
-  ctx.lineWidth = 5;
-  ctx.strokeStyle = '#221a3f';
-  ctx.fillStyle = COMBO_COLORS[heat];
-  for (const [text, px, y] of [[String(fx.combo), size, COMBO_Y], ['れんぱつ', 12, COMBO_Y + COMBO_LABEL_GAP]]) {
-    ctx.font = `800 ${px}px ${UI_FONT}`;
-    ctx.strokeText(text, x, y);
-    ctx.fillText(text, x, y);
+  const { comboDigits, comboOutline, comboLabels } = fx.sprites;
+  const step = size * COMBO_DIGIT_STEP;
+  // 縁を全部描いてから数字を重ね、隣の数字の縁で欠けないようにする
+  for (const digits of [comboOutline, comboDigits[heat]]) {
+    let x = fx.field.w - COMBO_X - step / 2;
+    for (let rest = fx.combo; rest > 0; rest = Math.floor(rest / 10), x -= step) {
+      drawSprite(ctx, digits[rest % 10], x, COMBO_Y, size / COMBO_DIGIT_PX);
+    }
   }
+  drawSprite(ctx, comboLabels[heat], fx.field.w - COMBO_X - COMBO_LABEL_HALF, COMBO_Y + COMBO_LABEL_GAP);
 }
 
 export function drawFxScreen(ctx, fx) {

@@ -9,6 +9,7 @@ import { createRenderer } from './render.js';
 import { adopt, watchSprites } from './recover.js';
 import { createGuide } from './guide.js';
 import { buyableUnlocks, recordResult } from './progress.js';
+import { formatAmount } from './number.js';
 import { loadSave, replaceSave, SAVE_KEY, writeSave } from './save.js';
 import { showEvents } from './show-events.js';
 import { createSound } from './sound.js';
@@ -159,15 +160,15 @@ function updateHud() {
   const { fort, wave, waves, coins } = game.run;
   if (shown.fort !== fort.hp) {
     shown.fort = fort.hp;
-    hudFort.textContent = fort.hp;
+    hudFort.textContent = formatAmount(fort.hp);
   }
   if (shown.wave !== wave) {
     shown.wave = wave;
-    hudWave.textContent = `${wave + 1}/${waves}`;
+    hudWave.textContent = waves === Infinity ? wave + 1 : `${wave + 1}/${waves}`;
   }
   if (shown.coins !== coins) {
     shown.coins = coins;
-    hudCoins.textContent = coins;
+    hudCoins.textContent = formatAmount(coins);
   }
 }
 
@@ -215,9 +216,10 @@ function simulateFrame(ticks, nextInput, collected) {
 // 結果が出る前に閉じても失わないよう、決着した時点で保存する
 function settle(run) {
   const before = buyableUnlocks(save);
+  const { best } = save;
   const result = resultOf(run);
   recordResult(save, result);
-  finished = { ...result, news: buyableUnlocks(save).filter((item) => !before.includes(item)) };
+  finished = { ...result, record: save.best > best, news: buyableUnlocks(save).filter((item) => !before.includes(item)) };
   persist();
 }
 
@@ -245,9 +247,9 @@ function redraw() {
   guide.place();
 }
 
-function startRun(stageIndex) {
+function startRun(stageIndex, from) {
   const seed = fixedSeed ?? Math.floor(Math.random() * SEED_RANGE);
-  game.run = createRun(stageIndex, seed, save.research, { cards: save.played });
+  game.run = createRun(stageIndex, seed, save.research, { cards: save.played, from });
   const { stage } = game.run;
   sprites.background = backgroundOf(stage);
   fx = createFx({

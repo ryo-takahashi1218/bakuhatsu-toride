@@ -12,7 +12,7 @@ const MAX_PIXEL_RATIO = 2;
 export function createRenderer(canvas, sprites) {
   const ctx = canvas.getContext('2d');
   // padAction はオブジェクトを作るので、値段が変わりうるときだけ呼ぶ。最大の段は 0
-  const costs = new Int16Array(Math.max(...STAGES.map((stage) => stage.pads.length)));
+  const costs = new Float64Array(Math.max(...STAGES.map((stage) => stage.pads.length)));
   let pricedRun = null;
   let pricedLevels = -1;
   let pricedType = '';
@@ -21,7 +21,7 @@ export function createRenderer(canvas, sprites) {
 
   function updateCosts(run, type) {
     let levels = 0;
-    for (let pad = 0; pad < run.stage.pads.length; pad++) levels += run.towers[pad]?.level ?? 0;
+    for (let pad = 0; pad < run.stage.pads.length; pad++) levels += (run.towers[pad]?.level ?? 0) + (run.towers[pad]?.extra ?? 0);
     if (run === pricedRun && levels === pricedLevels && type === pricedType) return;
     if (run !== pricedRun) padOrder = run.stage.pads.map((_, pad) => pad).sort((a, b) => run.stage.pads[a].y - run.stage.pads[b].y);
     pricedRun = run;
@@ -67,9 +67,8 @@ export function createRenderer(canvas, sprites) {
     drawJoltedFort(ctx, fx, FORT.x, FORT.y, run.fort.hp, run.fort.maxHp);
     drawMonsterShadows(ctx, fx, run.monsters);
     drawFxShadows(ctx, fx);
-    drawMonsters(ctx, fx, run.monsters, false);
+    drawMonsters(ctx, fx, run.monsters);
     drawTowers(fx, run);
-    drawMonsters(ctx, fx, run.monsters, true);
     // 決着後はシミュレーションが止まるので、描くと空中で静止して見える
     if (!run.ended) drawMissiles(fx, run.missiles);
     drawExtraAir(ctx, fx, run);

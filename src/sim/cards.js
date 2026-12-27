@@ -68,14 +68,17 @@ function owns(run, needs) {
 }
 
 export function drawOffer(run) {
+  const size = OFFER_SIZE + run.effects.moreCards;
   const pool = CARDS.filter((candidate) => owns(run, candidate.needs) && !(candidate.once && run.takenCards.includes(candidate.id)));
   const offer = [];
-  while (offer.length < OFFER_SIZE && pool.length > 0) {
+  while (offer.length < size && pool.length > 0) {
     const weights = pool.map(({ id }) => (run.takenCards.includes(id) ? TAKEN_WEIGHT : 1));
     let rest = run.cardRng() * weights.reduce((sum, weight) => sum + weight, 0);
     let i = 0;
     while (i < pool.length - 1 && rest >= weights[i]) rest -= weights[i++];
-    offer.push(pool.splice(i, 1)[0]);
+    const [picked] = pool.splice(i, 1);
+    const gold = !picked.once && run.effects.goldCard > 0 && run.nodeRng() < run.effects.goldCard;
+    offer.push(gold ? { ...picked, gold } : picked);
   }
   return offer;
 }
@@ -84,6 +87,7 @@ export function takeCard(run, index) {
   const chosen = run.offer?.[index];
   if (!chosen) return;
   chosen.apply(run);
+  if (chosen.gold) chosen.apply(run);
   run.takenCards.push(chosen.id);
   run.offer = null;
   run.events.push({ type: 'card', id: chosen.id });

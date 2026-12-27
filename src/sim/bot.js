@@ -1,10 +1,12 @@
-import { CURRENCIES, STAGES } from './data.js';
+import { CURRENCIES, STAGES, TICKS_PER_SECOND } from './data.js';
+import { START_STEP, deepStart } from './endless.js';
 import { RESEARCH, researchCost, researchUnlocked } from './research.js';
 import { createRng } from './rng.js';
 import { createRun, padAction, resultOf, step } from './run.js';
 
 const MAX_LOSSES_PER_STAGE = 30;
 const SEED_RANGE = 2 ** 32;
+const QUICK_LOSS_TICKS = 60 * TICKS_PER_SECOND;
 
 // この数より敵が多いときにスキルを使う
 const SKILL_CROWD = 40;
@@ -61,14 +63,20 @@ export function playRun(stageIndex, seed, inputOf = botInput, research = {}, opt
   return resultOf(run);
 }
 
+// 2 つ目の買い方：全部に効く節と解放を先に買い、余りでほかを買う
+const FOCUS = new Set(['power', 'blast', 'chain', 'volley', 'funds', 'wall', 'master']);
+export const focusFirst = (item) => FOCUS.has(item.id) || item.kind !== 'boost';
+
 // それぞれの財布で買える中の一番安いものを、買えるものが無くなるまで買う
-function buyResearch(research, purse, cleared) {
+function buyResearch(research, purse, cleared, first) {
   for (;;) {
     let best = null;
     let bestCost = Infinity;
     for (const item of RESEARCH) {
       const cost = researchCost(research, item.id);
-      if (cost !== null && cost <= purse[item.currency] && cost < bestCost && researchUnlocked(research, item.id, cleared)) {
+      if (cost === null || cost > purse[item.currency] || !researchUnlocked(research, item.id, cleared)) continue;
+      const ahead = first && best ? Number(first(item)) - Number(first(best)) : 0;
+      if (ahead > 0 || (ahead === 0 && cost < bestCost)) {
         best = item;
         bestCost = cost;
       }
@@ -79,7 +87,28 @@ function buyResearch(research, purse, cleared) {
   }
 }
 
-export function playCampaign(seed, inputOf = botInput) {
+// 1 周を終えたあとの無限モード。買い物をしながら、選べる一番深いウェーブから始め、すぐ負けたら手前に戻す
+export function playEndless(seed, research, times, inputOf = botInput) {
+  const nextSeed = createRng(seed);
+  const owned = { ...research };
+  const purse = Object.fromEntries(CURRENCIES.map(({ id }) => [id, 0]));
+  const log = [];
+  let best = 0;
+  let back = 0;
+  for (let i = 0; i < times; i++) {
+    const from = Math.max(0, deepStart(best) - back);
+    const result = playRun(STAGES.length, Math.floor(nextSeed() * SEED_RANGE), inputOf, owned, { cards: true, from });
+    back = result.ticks < QUICK_LOSS_TICKS ? back + 2 * START_STEP : 0;
+    best = Math.max(best, result.wave + 1);
+    for (const { id } of CURRENCIES) purse[id] += result[id];
+    const before = Object.values(owned).reduce((sum, level) => sum + level, 0);
+    buyResearch(owned, purse, STAGES.length, null);
+    log.push({ ...result, from, bought: Object.values(owned).reduce((sum, level) => sum + level, 0) - before });
+  }
+  return log;
+}
+
+export function playCampaign(seed, inputOf = botInput, first = null) {
   const nextSeed = createRng(seed);
   const research = {};
   const log = [];
@@ -97,7 +126,7 @@ export function playCampaign(seed, inputOf = botInput) {
       won = result.won;
       if (!won) losses += 1;
       for (const { id } of CURRENCIES) purse[id] += result[id];
-      buyResearch(research, purse, won ? stage + 1 : stage);
+      buyResearch(research, purse, won ? stage + 1 : stage, first);
       log.push({ stage, won, ticks: result.ticks, cores: result.cores, gears: result.gears, gems: result.gems, research: { ...research } });
     }
   }

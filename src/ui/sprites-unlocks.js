@@ -1,5 +1,6 @@
 import { TOWER_LEVELS } from './sprites.js';
 
+const SLOW_STEPS = 8;
 const DEFAULT_SCALE = 2.5;
 const LINE = 2;
 const THIN_LINE = 1.4;
@@ -504,6 +505,63 @@ function topOf({ canvas, halfH }) {
   return halfH - (Math.floor(i / 4 / canvas.width) * halfH * 2) / canvas.height;
 }
 
+// 遅い敵の足元の輪と、まわる雪の粒。半径 10 の敵に合わせて描く
+function drawSlow(ctx, step) {
+  ctx.fillStyle = 'rgb(6 6 18 / 0.5)';
+  ctx.beginPath();
+  ctx.ellipse(0, 6.5, 11.5, 4.6, 0, 0, Math.PI * 2);
+  ctx.fill();
+  ctx.strokeStyle = COLOR.ice;
+  ctx.lineWidth = 3;
+  ctx.beginPath();
+  ctx.ellipse(0, 6.5, 13, 6, 0, 0, Math.PI * 2);
+  ctx.stroke();
+  ctx.fillStyle = COLOR.snow;
+  for (let i = 0; i < 3; i++) {
+    const angle = ((i + step / SLOW_STEPS) * Math.PI * 2) / 3;
+    ctx.fillRect(Math.cos(angle) * 13 - 2, 6.5 + Math.sin(angle) * 6 - 2, 4, 4);
+  }
+}
+
+function drawSnowball(ctx) {
+  ctx.fillStyle = COLOR.light;
+  ctx.beginPath();
+  ctx.arc(0, 0, 18, 0, Math.PI * 2);
+  ctx.fill();
+  ctx.lineWidth = LINE;
+  ctx.strokeStyle = COLOR.outline;
+  ctx.stroke();
+  ctx.fillStyle = '#b5e2f5';
+  for (const [x, y, r] of [[-6, 5, 5], [6, -5, 4], [7, 8, 3]]) {
+    ctx.beginPath();
+    ctx.arc(x, y, r, 0, Math.PI * 2);
+    ctx.fill();
+  }
+}
+
+function drawBall(ctx, turn) {
+  ctx.fillStyle = COLOR.purple;
+  ctx.beginPath();
+  ctx.arc(0, 0, 9, 0, Math.PI * 2);
+  ctx.fill();
+  ctx.lineWidth = LINE;
+  ctx.strokeStyle = COLOR.outline;
+  ctx.stroke();
+  ctx.fillStyle = COLOR.light;
+  ctx.beginPath();
+  ctx.arc(-1, -1, 4.5, 0, Math.PI * 2);
+  ctx.fill();
+  ctx.strokeStyle = COLOR.yellow;
+  for (let i = 0; i < 4; i++) {
+    const angle = turn + (i * Math.PI) / 2;
+    ctx.beginPath();
+    ctx.moveTo(Math.cos(angle) * 6, Math.sin(angle) * 6);
+    ctx.lineTo(Math.cos(angle + 0.35) * 11, Math.sin(angle + 0.35) * 11);
+    ctx.lineTo(Math.cos(angle) * 16, Math.sin(angle) * 16);
+    ctx.stroke();
+  }
+}
+
 // ---- 公開する入口 ----
 
 export function createUnlockSprites({ scale = DEFAULT_SCALE } = {}) {
@@ -532,6 +590,9 @@ export function createUnlockSprites({ scale = DEFAULT_SCALE } = {}) {
     bomb: makeSprite(scale, 10, 15, drawBomb),
     meteor: makeSprite(scale, 47, 20, drawMeteorRock),
     ice: makeSprite(scale, 20, 20, drawIce),
+    snowball: makeSprite(scale, 21, 21, drawSnowball),
+    ball: [0, 0.5, 1].map((turn) => makeSprite(scale, 18, 18, (ctx) => drawBall(ctx, turn))),
+    slow: Array.from({ length: SLOW_STEPS }, (_, step) => makeSprite(scale, 16, 16, (ctx) => drawSlow(ctx, step))),
     icons: iconSprites(ICONS),
     currencies: iconSprites(CURRENCY_ICONS),
   };

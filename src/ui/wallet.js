@@ -1,6 +1,7 @@
 // 成長アイテムの絵と、防衛中にもらった量の表示
 import { CURRENCIES } from '../sim/data.js';
 import { iconCanvas } from './art.js';
+import { formatAmount } from './number.js';
 
 const HUD_ICON_SIZE = 18;
 const BUMP_SCALE = 1.25;
@@ -34,7 +35,7 @@ export function createEarnings(root, sprites) {
         if (value === view.value) continue;
         const grew = view.value !== null && value > view.value;
         view.value = value;
-        view.amount.textContent = value;
+        view.amount.textContent = formatAmount(value);
         if (!grew || view.bump?.playState === 'running') continue;
         view.bump = view.row.animate([{ transform: 'scale(1)' }, { transform: `scale(${BUMP_SCALE})` }, { transform: 'scale(1)' }], BUMP_MS);
       }

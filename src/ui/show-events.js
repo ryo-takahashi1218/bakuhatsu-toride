@@ -3,7 +3,7 @@ import {
   blowAway, breachFort, countKill, dropCoins, dropTower, explode, flinch, forgetSlot, launch, refuseTap, shatterIce, showBanner, startFinale,
   splitOut, upgradeTower,
 } from './fx.js';
-import { flavorExplosion, showUnlockEvent } from './fx-unlocks.js';
+import { flavorExplosion, showAddedBlast, showUnlockEvent } from './fx-unlocks.js';
 import { TURRET_LIFT } from './sprites.js';
 
 const MUZZLE_REACH = 20;
@@ -31,6 +31,7 @@ export function showEvents(fx, run, events) {
         break;
       }
       case 'explode':
+        if (showAddedBlast(fx, event)) break;
         explode(fx, event.x, event.y, event.r, event.power);
         flavorExplosion(fx, event.kind, event.x, event.y, event.r);
         break;
@@ -59,7 +60,7 @@ export function showEvents(fx, run, events) {
         breachFort(fx, FORT.x, FORT.y);
         break;
       case 'wave':
-        showBanner(fx, `ウェーブ ${event.index + 1}　+${event.coins}枚`);
+        showBanner(fx, event.rush ? `ラッシュ！　ウェーブ ${event.index + 1}` : `ウェーブ ${event.index + 1}　+${event.coins}枚`);
         break;
       case 'build':
         dropTower(fx, event.pad);

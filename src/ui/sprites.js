@@ -1,4 +1,5 @@
 import { MONSTERS } from '../sim/data.js';
+import { formatPrice } from './number.js';
 export const FACING = { right: 0, left: 1, down: 2, up: 3 };
 export const WALK_STEPS = 4;
 export const DAMAGE_STAGES = 3;
@@ -335,24 +336,8 @@ function drawGanko(ctx, pose) {
 
 function drawPukaru(ctx, pose) {
   const { color } = MONSTER_LOOKS.pukaru;
-  const y = bobOf(pose, 1);
-  const wave = [-3, 0, 3, 0][pose.step];
-  const tail = new Path2D();
-  tail.moveTo(0, y + 12);
-  tail.bezierCurveTo(wave, y + 15, -wave * 1.4, y + 18, wave - pose.look.x * 3, y + 22);
-  strokeShape(ctx, tail, COLOR.outline, 3.4);
-  strokeShape(ctx, tail, '#ffe08a', 1.5);
-
-  const flap = [-0.75, -0.1, 0.55, -0.1][pose.step];
-  for (const side of [-1, 1]) {
-    ctx.save();
-    ctx.translate(side * 10, y + 1.5);
-    ctx.scale(side, 1);
-    ctx.rotate(flap);
-    toon(ctx, smoothPath([[-2, -3], [6, -6.5], [11, -3], [8.5, 0.5], [9, 3], [3, 3.6], [-2, 2.6]]), '#eaf8ff', { depth: 1.5 });
-    ctx.restore();
-  }
-  toon(ctx, polygonPath([[-3.2, y + 14.5], [0, y + 10], [3.2, y + 14.5]]), darker(color, 0.2), { depth: 1 });
+  const y = bobOf(pose, 2);
+  drawFeet(ctx, darker(color, 0.3), 5.5, 13.5, 4.2, 2.8, 4.5, pose);
   toon(ctx, smoothPath([[-8, y - 11], [0, y - 13.6], [8, y - 11], [13.4, y - 2], [10, y + 8], [0, y + 14], [-10, y + 8], [-13.4, y - 2]]), color, { depth: 2.8 });
   glint(ctx, -6.2, y - 7.4, 3.4, 1.7);
   glint(ctx, -9.3, y - 2.6, 1, 1.2);
@@ -754,6 +739,27 @@ function drawFortress(ctx, stage) {
   }
 }
 
+// 連続撃破の数の色。続くほど熱くなる
+const COMBO_COLORS = ['#ffffff', '#ffd23d', '#ff9a2e', '#ff5252'];
+
+// 数字は、この大きさで焼いておき、伸び縮みさせて使う
+export const COMBO_DIGIT_PX = 24;
+
+function comboText(ctx, text, x, px, outline, color) {
+  ctx.textAlign = 'center';
+  ctx.textBaseline = 'middle';
+  ctx.lineJoin = 'round';
+  ctx.lineWidth = 5;
+  ctx.font = `800 ${px}px ${UI_FONT}`;
+  ctx.strokeStyle = '#221a3f';
+  if (outline) ctx.strokeText(text, x, 0);
+  ctx.fillStyle = color;
+  if (color) ctx.fillText(text, x, 0);
+}
+
+const comboDigits = (scale, outline, color) => Array.from({ length: 10 }, (_, digit) => (
+  makeSprite(scale, 10.4, 16, (ctx) => comboText(ctx, String(digit), 0, COMBO_DIGIT_PX, outline, color))));
+
 const COIN_WIDTHS = [1, 0.74, 0.42, 0.74];
 
 function drawCoinFace(ctx, width) {
@@ -916,6 +922,9 @@ export function createSprites({ field, path, pads, scale = DEFAULT_SCALE }) {
     flames: [15, 10, 13].map((length) => makeSprite(scale, 17, 6, (ctx) => drawFlame(ctx, length))),
     forts: Array.from({ length: DAMAGE_STAGES }, (_, stage) => makeSprite(scale, 66, 54, (ctx) => drawFortress(ctx, stage))),
     coins: COIN_WIDTHS.map((width) => makeSprite(scale, 7, 7, (ctx) => drawCoinFace(ctx, width))),
+    comboLabels: COMBO_COLORS.map((color) => makeSprite(scale, 28, 10, (ctx) => comboText(ctx, 'れんぱつ', 0, 12, true, color))),
+    comboOutline: comboDigits(scale, true, ''),
+    comboDigits: COMBO_COLORS.map((color) => comboDigits(scale, false, color)),
     effects: createEffectSprites(scale, field),
   };
 }
@@ -977,6 +986,7 @@ export function drawMissile(ctx, sprites, x, y, vx, vy, frame) {
   ctx.restore();
 }
 
+const TAG_TEXT_W = 27;
 const tagCache = new Map();
 export const clearPriceTags = () => tagCache.clear();
 
@@ -1000,5 +1010,5 @@ function paintPriceTag(ctx, sprites, cost, affordable, denied) {
   ctx.textAlign = 'center';
   ctx.textBaseline = 'middle';
   ctx.fillStyle = affordable || denied ? COLOR.white : '#9a94b0';
-  ctx.fillText(cost, x + 4.8, y + 0.6);
+  ctx.fillText(formatPrice(cost), x + 4.8, y + 0.6, TAG_TEXT_W);
 }

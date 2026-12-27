@@ -1,11 +1,13 @@
 import { CURRENCIES, STAGES } from '../sim/data.js';
-import { RESEARCH, researchCost, researchUnlocked } from '../sim/research.js';
+import { RESEARCH, TOP, researchCost, researchUnlocked } from '../sim/research.js';
 
-export const lastOpenStage = ({ cleared }) => Math.min(cleared, STAGES.length - 1);
+// 全部クリアしたら、最後のステージの次の番号が無限モード
+export const lastOpenStage = ({ cleared }) => Math.min(cleared, STAGES.length);
 
-export function recordResult(save, { stage, won, ...result }) {
-  for (const { id } of CURRENCIES) save[id] += result[id] ?? 0;
+export function recordResult(save, { stage, won, wave, ...result }) {
+  for (const { id } of CURRENCIES) save[id] = Math.min(TOP, save[id] + (result[id] ?? 0));
   save.played = true;
+  if (stage === STAGES.length) save.best = Math.max(save.best, wave + 1);
   if (won) save.cleared = Math.max(save.cleared, stage + 1);
 }
 

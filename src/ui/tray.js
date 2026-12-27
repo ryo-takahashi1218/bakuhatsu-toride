@@ -47,7 +47,7 @@ export function createTray({ root, sprites, onSelect, onSkill }) {
       made.text.textContent = SKILLS[id].name;
       made.button.disabled = true;
       made.button.addEventListener('click', () => onSkill(id));
-      return { ...made, percent: -1, ready: false };
+      return { ...made, percent: -1, ready: false, spare: false };
     });
     towerRoot.hidden = towers.length === 0;
     skillRoot.hidden = skills.length === 0;
@@ -83,6 +83,11 @@ export function createTray({ root, sprites, onSelect, onSkill }) {
       if (percent !== view.percent) {
         view.percent = percent;
         view.button.style.setProperty('--charge', `${percent}%`);
+      }
+      const spare = ready && charge >= need * 2;
+      if (spare !== view.spare) {
+        view.spare = spare;
+        view.button.classList.toggle('spare', spare);
       }
       if (ready === view.ready) continue;
       view.ready = ready;

@@ -4,6 +4,7 @@ import { drawIcon, iconCanvas } from './art.js';
 // 連打していた指で、そのまま選ばないための時間
 const CARD_LOCK_MS = 500;
 const ICON_SIZE = 56;
+const MANY_FROM = 3;
 const TAKEN_SIZE = 26;
 
 function iconOf(sprites, run, { id, needs }) {
@@ -26,19 +27,20 @@ export function createCardsView({ overlay, list, takenRoot, sprites, onPick }) {
     list.replaceChildren(...offer.map((card, index) => {
       const button = document.createElement('button');
       button.type = 'button';
-      button.className = 'card';
+      button.className = card.gold ? 'card gold' : 'card';
       button.dataset.testid = `card-${index}`;
       button.disabled = true;
       const icon = iconCanvas(iconOf(sprites, run, card), ICON_SIZE);
       const name = document.createElement('b');
       name.textContent = card.name;
       const effect = document.createElement('span');
-      effect.textContent = card.effect;
+      effect.textContent = card.gold ? `金のカード（効果 2 倍）：${card.effect}` : card.effect;
       button.append(icon, name, effect);
       button.addEventListener('click', () => onPick(index));
       offered.set(card.id, card);
       return button;
     }));
+    overlay.classList.toggle('many', offer.length > MANY_FROM);
     overlay.hidden = false;
     timer = setTimeout(() => {
       for (const button of list.children) button.disabled = false;

@@ -1,31 +1,44 @@
 // 道の上の位置と、ダメージ・爆発。設置物とスキルとカードで共有する
-import { CARD_FALLS, CRUMBLE, FIELD, FORT, LIMITS, MONSTERS, STAGES, TOWERS } from './data.js';
+import { onChain, onFell } from './triggers.js';
+import { bounceShell, onCrit, onKill, onLand } from './procs.js';
+import { CARD_FALLS, CRUMBLE, ENDLESS, FIELD, LIMITS, MONSTERS, STAGES, TOWERS } from './data.js';
 
-export const ROUTES = STAGES.map(({ path }) => {
+export const ROUTES = [...STAGES, ENDLESS].map(({ path }) => {
   const lengths = path.slice(1).map((to, i) => Math.hypot(to.x - path[i].x, to.y - path[i].y));
   return { path, lengths, total: lengths.reduce((sum, length) => sum + length, 0) };
 });
-export const FLY_SPAWN_Y = -20;
 const CHILD_SPACING = 12;
 const KNOCK_DISTANCE = 14;
 const KNOCK_TICKS = 8;
 const KNOCK_TIRE = 0.022;
+// この回数を超えて押された敵は、押されない間が 1 回ごとに延びる
+export const KNOCK_BRACE = { from: 60, step: 0.5, max: 60 };
 const CHAIN_DELAY_TICKS = 6;
+const CHAIN_MERGE = 20;
 const DENSEST_SAMPLES = 40;
+const LOW_HP = 0.3;
+const CROWD = 100;
+const CHIP_MAX = 0.5;
+const LOCK_MAX = 5;
+const PER_HIT_MAX = 30;
+// 続いた誘爆で、広さと威力が増える回数
+const CHAIN_GROWS = 10;
+// 節が足した攻撃。敵を押さず、ほかの節も起こさない
+const ADDED = new Set(['burst', 'ice', 'hop', 'small', 'shell', 'split', 'fork', 'ember', 'crit', 'ring', 'icicle', 'spark', 'ric', 'ball', 'gun', 'shrapnel', 'triple', 'over', 'firework', 'orb', 'wire', 'thunder', 'shard', 'spike', 'second', 'cross', 'twin']);
 
-export function routeLength(route, m) {
-  return m.flying ? Math.hypot(FORT.x - m.startX, FORT.y - FLY_SPAWN_Y) : route.total;
+export function chill(m, slow, ticks) {
+  if (slow < m.slow) return;
+  m.slow = slow;
+  m.slowTicks = Math.max(m.slowTicks, ticks);
+}
+
+// 予備の節があると、2 回分までためておける
+export function fill(skill, amount) {
+  skill.charge = Math.min(skill.need * skill.stock, skill.charge + amount);
+  skill.ready = skill.charge >= skill.need;
 }
 
 export function place(route, m) {
-  if (m.flying) {
-    const length = routeLength(route, m);
-    m.dirX = (FORT.x - m.startX) / length;
-    m.dirY = (FORT.y - FLY_SPAWN_Y) / length;
-    m.x = m.startX + m.dirX * m.progress;
-    m.y = FLY_SPAWN_Y + m.dirY * m.progress;
-    return;
-  }
   let rest = m.progress;
   let i = 0;
   const { path, lengths } = route;
@@ -39,14 +52,12 @@ export function place(route, m) {
 }
 
 export function remaining(route, m) {
-  return routeLength(route, m) - m.progress;
+  return route.total - m.progress;
 }
 
 // ticks 後にいる位置を run.lead に入れる。溜めと突進は、ならした速さで見込む
 export function leadOf(run, m, ticks, ticksPerSecond) {
   const lead = run.lead;
-  lead.flying = m.flying;
-  lead.startX = m.startX;
   lead.lane = m.lane;
   const moving = Math.max(0, ticks - m.freezeTicks);
   const { speed, chargeTicks, dashTicks } = MONSTERS[m.kind];
@@ -92,11 +103,12 @@ function queueChain(run, x, y) {
   chain.x = x;
   chain.y = y;
   chain.tick = run.tick + CHAIN_DELAY_TICKS;
+  chain.generation = run.chainGeneration + 1;
   run.chainCount += 1;
 }
 
 // 遅れて爆発するもの。空きが無ければ捨てる
-export function addFall(run, ticks, x, y, damage, r, kind) {
+export function addFall(run, ticks, x, y, damage, r, kind, progress = 0) {
   // カードの爆発が枠を使い切って、設置物とスキルが撃てなくならないようにする
   if (kind === 'card' && run.falls.filter((fall) => fall.alive && fall.kind === 'card').length >= CARD_FALLS) return false;
   const fall = run.falls.find((candidate) => !candidate.alive);
@@ -108,25 +120,51 @@ export function addFall(run, ticks, x, y, damage, r, kind) {
   fall.damage = damage;
   fall.r = r;
   fall.kind = kind;
+  fall.progress = progress;
   return true;
 }
 
-// 押し戻すのは爆発だけ
-export function hurt(run, slot, base, dx, dy, isBlast, crumbled = false) {
+// 押し戻すのは爆発だけ。origin は攻撃の種類。share は、残り HP から削る割合
+export function hurt(run, slot, base, dx, dy, isBlast, crumbled = false, origin = '', share = 0) {
   const m = run.monsters[slot];
-  const damage = m.slow > 0 ? base * TOWERS.frost.chillScale : base;
+  const { effects } = run;
+  const added = ADDED.has(origin);
+  let scale = m.slow > 0 ? TOWERS.frost.chillScale * effects.slowScale : 1;
+  if (run.crowd >= CROWD) scale *= effects.crowdScale;
+  if (run.sixKinds) scale *= effects.six;
+  if (m.markTicks > 0) scale *= effects.shotMark;
+  scale *= 1 + effects.crack * m.cracks;
+  if (m.hp === m.maxHp) scale *= effects.freshScale;
   const type = MONSTERS[m.kind];
+  if (m.hp <= m.maxHp * LOW_HP) scale *= effects.lowScale;
+  if (type.armored) scale *= effects.armoredScale;
+  if (m.freezeTicks > 0) scale *= effects.frozenScale;
+  if (origin === 'mine' && m.slow > 0) scale *= effects.slipScale;
+  if (origin === 'missile') {
+    if (m.markTicks > 0) scale *= effects.markScale;
+    scale *= 1 + effects.lock * m.locks;
+    m.locks = Math.min(LOCK_MAX, m.locks + 1);
+  }
+  const crit = !added && effects.critChance > 0 && run.critRng() < effects.critChance;
+  if (crit) scale *= effects.critScale;
+  const own = base * scale;
+  if (crit) onCrit(run, m, own);
+  // 割合で削る分は半分まで。倍率を重ねて、どんなに硬い敵も一撃で倒せるのを防ぐ
+  const damage = own + m.hp * Math.min(CHIP_MAX, share * scale);
   const { perks } = run;
+  const extra = own - m.hp;
   run.dealt += Math.min(m.hp, damage);
   m.hp = Math.max(0, m.hp - damage);
+  if (m.hp <= m.maxHp * effects.execute) m.hp = 0;
   const killed = m.hp === 0;
   run.events.push({ type: 'hit', slot, kind: m.kind, x: m.x, y: m.y, dx, dy, killed, blast: isBlast, crumbled });
   if (!killed) {
-    if (!isBlast) return false;
+    if (!isBlast || added || m.knockRest > 0) return false;
     m.knockTicks = KNOCK_TICKS;
     // 押されるほど踏ん張る。硬い群れを押し続けて決着しなくなるのを防ぐ
     m.knockStep = (KNOCK_DISTANCE * (1 + perks.push) * (1 - type.resist)) / KNOCK_TICKS / (1 + KNOCK_TIRE * m.knocks);
     m.knocks += 1;
+    if (m.knocks > KNOCK_BRACE.from) m.knockRest = KNOCK_TICKS + Math.min(KNOCK_BRACE.max, Math.ceil((m.knocks - KNOCK_BRACE.from) * KNOCK_BRACE.step));
     m.staggered = true;
     return false;
   }
@@ -134,7 +172,7 @@ export function hurt(run, slot, base, dx, dy, isBlast, crumbled = false) {
   run.killed += 1;
   const { worth } = run.stage;
   // 1 枚に満たない分は、次に倒したときまでためる
-  run.coinRest += type.coins * (1 + perks.bounty) * run.stage.coinWorth;
+  run.coinRest += type.coins * (1 + perks.bounty) * effects.killCoins * run.stage.coinWorth * (origin === 'scatter' ? effects.shotCoins : 1);
   const coins = Math.floor(run.coinRest + 1e-9);
   if (coins > 0) {
     run.coinRest -= coins;
@@ -143,13 +181,14 @@ export function hurt(run, slot, base, dx, dy, isBlast, crumbled = false) {
     run.events.push({ type: 'coin', x: m.x, y: m.y, amount: coins });
   }
   for (const skill of run.skills) {
-    skill.charge = Math.min(skill.need, skill.charge + (1 + perks.charge) * worth);
-    skill.ready = skill.charge >= skill.need;
+    fill(skill, (1 + perks.charge) * worth);
   }
   for (let i = 0; i < (type.splitCount ?? 0); i++) {
     run.pendingChildren.push({ kind: type.splitInto, progress: Math.max(0, m.progress - i * CHILD_SPACING), fromSlot: slot, wave: m.wave });
   }
   if (run.effects.chainChance > 0 && run.chainRng() < run.effects.chainChance) queueChain(run, m.x, m.y);
+  if (!added) onKill(run, m, own);
+  onFell(run, m, origin, added, extra, dx, dy);
   if (perks.shatter > 0 && m.slow > 0) {
     addFall(run, CHAIN_DELAY_TICKS, m.x, m.y, perks.shatter * run.effects.damageScale, perks.shatterBlast * run.effects.blastScale, 'card');
   }
@@ -177,8 +216,17 @@ export function blast(run, x, y, r, damage, kind) {
     const dx = distance > 0 ? (m.x - x) / distance : 0;
     const dy = distance > 0 ? (m.y - y) / distance : -1;
     const crumbled = crumbles && m.freezeTicks > 0;
-    hurt(run, slot, crumbled ? damage * CRUMBLE.scale : damage, dx, dy, true, crumbled);
+    const center = kind === 'mortar' ? 1 + run.effects.center * (1 - distance / r) : 1;
+    hurt(run, slot, (crumbled ? damage * CRUMBLE.scale : damage) * center, dx, dy, true, crumbled, kind);
   }
+}
+
+// 密集ごろし：巻きこむ数が多いほど強い
+function crowded(run, { x, y, r }) {
+  if (run.effects.perHit === 0) return 1;
+  let count = 0;
+  for (const m of run.monsters) if (m.alive && (m.x - x) ** 2 + (m.y - y) ** 2 <= r * r) count += 1;
+  return 1 + run.effects.perHit * Math.min(PER_HIT_MAX, count);
 }
 
 export function landFalls(run) {
@@ -186,17 +234,38 @@ export function landFalls(run) {
     const fall = run.falls[i];
     if (!fall.alive || fall.tick > run.tick) continue;
     fall.alive = false;
-    blast(run, fall.x, fall.y, fall.r, fall.damage, fall.kind);
+    blast(run, fall.x, fall.y, fall.r, fall.damage * (fall.kind === 'mortar' ? crowded(run, fall) : 1), fall.kind);
+    onLand(run, fall.kind, fall.x, fall.y, fall.damage);
+    if (fall.kind === 'mortar') bounceShell(run, fall.progress, fall.r, fall.damage);
   }
 }
 
 // 待ち時間は一定なので、積んだ順に起きる
+// 同じ tick にすぐそばで起きる誘爆は、威力を足して 1 つにする。群れが固まったときに、当たりの数があふれないように
 export function explodeChains(run) {
   const { damage, blast: radius } = TOWERS.missile.levels[0];
-  while (!run.ended && run.chainCount > 0 && run.chains[run.chainHead].tick <= run.tick) {
-    const { x, y } = run.chains[run.chainHead];
+  const groups = [];
+  while (run.chainCount > 0 && run.chains[run.chainHead].tick <= run.tick) {
+    const { x, y, generation } = run.chains[run.chainHead];
     run.chainHead = (run.chainHead + 1) % LIMITS.chains;
     run.chainCount -= 1;
-    blast(run, x, y, radius * run.effects.blastScale, damage * run.effects.damageScale, 'chain');
+    const grow = 1 + run.effects.chainGrow * Math.min(CHAIN_GROWS, generation - 1);
+    const power = damage * run.effects.of.chain.damage * grow;
+    const near = groups.find((group) => (group.x - x) ** 2 + (group.y - y) ** 2 <= CHAIN_MERGE ** 2);
+    if (near) {
+      near.power += power;
+      near.count += 1;
+      near.grow = Math.max(near.grow, grow);
+      near.generation = Math.max(near.generation, generation);
+    } else groups.push({ x, y, power, grow, generation, count: 1 });
+  }
+  for (const { x, y, power, grow, generation, count } of groups) {
+    if (run.ended) return;
+    run.chainGeneration = generation;
+    blast(run, x, y, radius * run.effects.of.chain.radius * grow, power, 'chain');
+    run.chainGeneration = 0;
+    if (run.ended) return;
+    onLand(run, 'chain', x, y, power);
+    for (let i = 0; i < count; i++) onChain(run, x, y, power / count);
   }
 }

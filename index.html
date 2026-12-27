@@ -59,16 +59,24 @@
         <div id="wallets"></div>
       </div>
       <div class="tree-box">
+        <div class="branch-bar">
+          <button type="button" id="branch-picker" data-testid="branch-picker" aria-expanded="false"><span></span></button>
+          <button type="button" id="next-buy" data-testid="next-buy"></button>
+        </div>
+        <div id="branch-tabs" role="group" aria-label="枝"></div>
         <div class="tree-scroll" data-testid="tree">
-          <div id="research-list" role="group" aria-label="スキルツリー">
-            <svg id="research-lines" preserveAspectRatio="none" aria-hidden="true"></svg>
-          </div>
+          <div id="research-list" role="group" aria-label="スキルツリー"></div>
         </div>
         <p id="node-info" data-testid="node-info" role="status" hidden></p>
       </div>
       <div class="stages">
         <div id="stage-list" role="group" aria-label="ステージ"></div>
         <p data-testid="stage-name"></p>
+        <div id="start-wave" data-testid="start-wave" role="group" aria-label="始めるウェーブ" hidden>
+          <button type="button" aria-label="手前から">◀</button>
+          <span role="status"></span>
+          <button type="button" aria-label="先から">▶</button>
+        </div>
       </div>
     </div>
     <button type="button" id="sortie" class="primary" data-testid="sortie"></button>
