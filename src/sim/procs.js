@@ -20,17 +20,17 @@ const SPREAD_TICKS = 72;
 const CB_SNOW_TICKS = 60;
 const GUN_GAP_TICKS = 6 * TICKS_PER_SECOND;
 const GUN_FLIGHT_TICKS = 40;
-const GUN_RADIUS = 44;
+const GUN_RADIUS = 60;
 const HOP_TICKS = 14;
 const MINE_HOP = 34;
 const BOUNCE = 50;
 const SMALL_METEOR = { r: 40, share: 0.2, spread: 120, gap: 7 };
-const RING = { every: 4, count: 6, r: 18 };
+const RING = { every: 3, count: 6, r: 26 };
 const CRIT_RADIUS = 26;
 const CHAIN_FIRE_CHANCE = 0.2;
 const ICICLE = { every: 4, r: 20, share: 0.6, ticks: 24, spread: 30 };
 const SPARK_RADIUS = 34;
-const BALL = { every: 6, ticks: 180, gap: 30, targets: 3, reach: 55 };
+const BALL = { every: 4, ticks: 180, gap: 30, targets: 8, reach: 70 };
 const STORM_REACH = 90;
 const QUAKE_RADIUS = 90;
 const SHARD = { count: 5, r: 16 };
@@ -38,7 +38,7 @@ const TRIPLE = { every: 4, count: 3, step: 42 };
 const ICE_SHELL = { r: 80, slow: 0.5 };
 const SHOCK = { count: 12, r: 24, from: 60, step: 45, gap: 6 };
 const AURA = { r: 80, every: 12 };
-const FORK_TARGETS = 4;
+const FORK_TARGETS = LIMITS.forkPoints - 1;
 const FORK_RANGE = 70;
 
 export const createProcs = () => ({
@@ -206,12 +206,12 @@ export function forkBolt(run, pad, first, damage, taken, targets = FORK_TARGETS,
   let from = first;
   for (let jump = 0; jump < targets && !run.ended; jump++) {
     let next = -1;
-    let best = reach;
+    let best = reach * reach;
     for (let slot = 0; slot < run.monsters.length; slot++) {
       const m = run.monsters[slot];
-      if (!m.alive || m.y < AIM_MIN_Y || taken.includes(slot)) continue;
-      const gap = Math.hypot(m.x - from.x, m.y - from.y);
-      if (gap <= best) {
+      if (!m.alive || m.y < AIM_MIN_Y) continue;
+      const gap = (m.x - from.x) ** 2 + (m.y - from.y) ** 2;
+      if (gap <= best && !taken.includes(slot)) {
         best = gap;
         next = slot;
       }

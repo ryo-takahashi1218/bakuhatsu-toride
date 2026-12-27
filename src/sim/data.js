@@ -265,7 +265,7 @@ const MAX_MINES = Math.max(...STAGES.map((stage) => stage.pads.length))
 export const CROWD = 400;
 // 残りは設置物とスキルのために空けておく
 export const CARD_FALLS = Math.ceil(CROWD / 8);
-export const LIMITS = { monsters: CROWD, missiles: 64, chains: Math.ceil(CROWD / 4), mines: MAX_MINES, falls: 48 + CARD_FALLS, zapPoints: 20, procs: 48, embers: 24, snows: 24, balls: 8 };
+export const LIMITS = { monsters: CROWD, missiles: 64, chains: Math.ceil(CROWD / 4), mines: MAX_MINES, falls: 48 + CARD_FALLS, zapPoints: 20, forkPoints: 9, procs: 48, embers: 24, snows: 24, balls: 8 };
 
 const bodies = ({ kind, count }) => count * (1 + (MONSTERS[kind].splitCount ?? 0));
 export const totalOf = (stage) => stage.waves.flat().reduce((sum, item) => sum + bodies(item), 0);

@@ -102,7 +102,7 @@ export function createRun(stageIndex, seed, research = {}, options = {}) {
     mines: Array.from({ length: LIMITS.mines }, () => ({ alive: false, x: 0, y: 0, pad: 0, progress: 0, dropped: false, born: 0, king: false })),
     falls: Array.from({ length: LIMITS.falls }, () => ({ alive: false, tick: 0, x: 0, y: 0, damage: 0, r: 0, kind: '', progress: 0 })),
     zaps: stage.pads.map(() => ({ count: 0, points: Array.from({ length: LIMITS.zapPoints }, () => ({ x: 0, y: 0 })) })),
-    forks: stage.pads.map(() => ({ count: 0, points: Array.from({ length: 6 }, () => ({ x: 0, y: 0 })) })),
+    forks: stage.pads.map(() => ({ count: 0, points: Array.from({ length: LIMITS.forkPoints }, () => ({ x: 0, y: 0 })) })),
     lead: { x: 0, y: 0, dirX: 0, dirY: 1, progress: 0, lane: 0 },
     cards: options.cards === true,
     offer: null,

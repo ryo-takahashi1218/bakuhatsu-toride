@@ -38,7 +38,7 @@ const MAX_SLOW = 0.9;
 const MUSHROOM_EVERY = 12;
 const MIRV = { every: 8, count: 5 };
 const PULL = { every: 6, r: 60 };
-const SPIN = { every: 8 * TICKS_PER_SECOND, count: 16 };
+const SPIN = { every: 5 * TICKS_PER_SECOND, count: 16 };
 const CRACK_MAX = 5;
 const ORB_EVERY = 6;
 const DEEP_HITS = 3;
@@ -260,12 +260,12 @@ const FIRE = {
       hurt(run, slot, damage * armor, (point.x - from.x) / distance, (point.y - from.y) / distance, false, false, 'bolt', level.hpShare + run.effects.hpShare);
       if (run.effects.stunChance > 0 && m.alive && run.nodeRng() < run.effects.stunChance) m.freezeTicks = Math.max(m.freezeTicks, STUN_TICKS);
       let next = -1;
-      let best = BOLT_JUMP_RANGE * (m.freezeTicks > 0 ? 1 + run.effects.wire : 1);
+      let best = (BOLT_JUMP_RANGE * (m.freezeTicks > 0 ? 1 + run.effects.wire : 1)) ** 2;
       for (let other = 0; other < run.monsters.length; other++) {
         const candidate = run.monsters[other];
-        if (!candidate.alive || candidate.y < AIM_MIN_Y || hit.includes(other)) continue;
-        const gap = Math.hypot(candidate.x - point.x, candidate.y - point.y);
-        if (gap <= best) {
+        if (!candidate.alive || candidate.y < AIM_MIN_Y) continue;
+        const gap = (candidate.x - point.x) ** 2 + (candidate.y - point.y) ** 2;
+        if (gap <= best && !hit.includes(other)) {
           next = other;
           best = gap;
         }
@@ -409,12 +409,25 @@ export function fireTowers(run) {
   }
 }
 
+// 敵と地雷の全部の組を毎 tick 調べるので、平方根を使わない
+function troddenBy(monsters, { x, y }) {
+  for (let slot = 0; slot < monsters.length; slot++) {
+    const m = monsters[slot];
+    if (!m.alive) continue;
+    const reach = m.r + MINE_TRIGGER;
+    const dx = m.x - x;
+    if (dx > reach || dx < -reach) continue;
+    const dy = m.y - y;
+    if (dx * dx + dy * dy <= reach * reach) return true;
+  }
+  return false;
+}
+
 export function updateMines(run) {
   for (let index = 0; index < run.mines.length && !run.ended; index++) {
     const mine = run.mines[index];
     if (!mine.alive) continue;
-    const trodden = run.monsters.some((m) => m.alive && Math.hypot(m.x - mine.x, m.y - mine.y) <= m.r + MINE_TRIGGER);
-    if (!trodden) continue;
+    if (!troddenBy(run.monsters, mine)) continue;
     mine.alive = false;
     run.events.push({ type: 'mineGone', index });
     // 台座の無い地雷は、空から落としたもの

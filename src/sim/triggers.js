@@ -6,22 +6,22 @@ import { flyTo, fireLine, frontOf, nearest } from './towers.js';
 
 // 1 体が押し引きされる距離の合計。これを超えると動かないので、敵は必ず進む
 const SHOVE_TOTAL = 80;
-const CHAIN_SHOW = { every: 10, r: 60, ticks: 24 };
+const CHAIN_SHOW = { every: 10, r: 80, ticks: 24 };
 const ECHO_KILLS = 120;
 const GOLD_KILLS = 50;
-const REVENGE = { r: 70, rest: TICKS_PER_SECOND };
+const REVENGE = { r: 110, rest: TICKS_PER_SECOND };
 const MUD = { r: 110, every: 12 };
 const SAVE = { r: 160, rest: 20 * TICKS_PER_SECOND };
 const SPLIT_SHOT = { reach: 60, perTick: 2 };
 const ORB = { r: 22, speed: 4, far: 300, slow: 0.5, ticks: 60 };
-const NET = { reach: 180, width: 12, every: TICKS_PER_SECOND };
+const NET = { reach: 180, width: 24, every: TICKS_PER_SECOND };
 const THUNDER = { every: 5 * TICKS_PER_SECOND, r: 38, ticks: 14 };
 const GIFT = { r: 55, share: 0.5, ticks: 40, gap: 8 };
 const FINALE = { within: 12 * TICKS_PER_SECOND, r: 60, damage: 400, ticks: 26, gap: 5 };
 const SPIKE = { r: 26, damage: 150, ticks: 14, gap: 3 };
 const SHARDS = { count: 6, r: 20, spread: 80, ticks: 16, gap: 3 };
-const TRAIL = { count: 6, r: 30, stepX: 24, stepY: -33 };
-const BURST_THAW = { r: 26, pending: 10 };
+const TRAIL = { count: 6, r: 40, stepX: 24, stepY: -33 };
+const BURST_THAW = { r: 36, pending: 10 };
 
 export const createTriggers = () => ({
   chains: 0, echoed: 0, gold: 0, revengeAt: 0, saveAt: 0, stood: false, splitTick: -1, splits: 0,

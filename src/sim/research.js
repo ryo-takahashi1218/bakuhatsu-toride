@@ -63,8 +63,8 @@ export const doubling = ({ doubles }, level) => (doubles ? 2 ** Math.floor(level
 
 const MASTER_HP = 25;
 const EMBER = {
-  missile: ['ms_ember', 28, 2], bomb: ['as_ember', 34, 3], meteor: ['mt_ember', 80, 4],
-  chain: ['chain_fire', 24, 1.5], mine: ['mi_ember', 30, 3], mortar: ['mo_ember', 46, 3],
+  missile: ['ms_ember', 36, 2], bomb: ['as_ember', 34, 3], meteor: ['mt_ember', 80, 4],
+  chain: ['chain_fire', 34, 1.5], mine: ['mi_ember', 30, 3], mortar: ['mo_ember', 46, 3],
 };
 const CRIT_SCALE = 3;
 
