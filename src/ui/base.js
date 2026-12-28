@@ -1,5 +1,5 @@
 import { CURRENCIES, STAGES, stageOf } from '../sim/data.js';
-import { START_STEP, deepStart } from '../sim/endless.js';
+import { START_STEP, deepStart, deepestOf } from '../sim/endless.js';
 import { drawResultArt, iconCanvas } from './art.js';
 import { formatAmount } from './number.js';
 import { lastOpenStage } from './progress.js';
@@ -135,7 +135,7 @@ export function createBaseScreen({ sprites, save, persist, onSortie }) {
     });
     const { name, endless } = stageOf(selected);
     stageName.textContent = endless ? `無限モード：どこまで進めるか挑戦` : `ステージ ${selected + 1}：${name}`;
-    const deepest = deepStart(save.best);
+    const deepest = deepestOf(save);
     startWave.hidden = !endless || deepest === 0;
     stageName.hidden = !startWave.hidden;
     from = Math.max(0, Math.min(deepest, from));
@@ -183,8 +183,7 @@ export function createBaseScreen({ sprites, save, persist, onSortie }) {
     pop.hidden = true;
     showNews(finished?.news);
     selected = lastOpenStage(save);
-    // 記録が伸びたら、始められる一番先を選び直す。手前を選んだ人の選択は、伸びるまで残す
-    if (!finished || finished.record) from = deepStart(save.best);
+    if (!finished || finished.stage === ENDLESS_INDEX) from = save.start ?? deepStart(save.best);
     if (finished) showResult(finished);
     panel.hidden = !finished;
     root.classList.toggle('with-result', Boolean(finished));

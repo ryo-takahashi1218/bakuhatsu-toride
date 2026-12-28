@@ -13,6 +13,7 @@ const START_BACK_SHARE = 0.25;
 const SKILL_SCALE = 3;
 export const START_STEP = 5;
 export const RUSH_TICKS = 330 * TICKS_PER_SECOND;
+const SHORT_TICKS = 180 * TICKS_PER_SECOND;
 const RUSH_SCALE = 3;
 const RUSH_LEAK = 0.02;
 // 節を全部最大にして威力を重ねても届かず、足し合わせても無限大にならない値
@@ -67,6 +68,17 @@ export const recordFromOld = (best) => (best <= PLAIN_WAVES ? best : PLAIN_WAVES
 
 // 最高記録から、始められる一番深いウェーブ（0 から）を決める
 export const deepStart = (best) => Math.max(0, Math.floor((best - Math.max(START_BACK, best * START_BACK_SHARE)) / START_STEP) * START_STEP);
+
+// 選べる一番先。start は、前の回の結果から決めた次の始まり（nextStart）
+export const deepestOf = ({ best, start = 0 }) => Math.max(deepStart(best), start);
+
+// 次に始めるウェーブ。ラッシュまで生き残ると、強くなっても記録が伸びないので先へ進め、一番先で早く負けたら手前へ戻す
+export function nextStart(before, { from, wave, ticks, quit }) {
+  const best = Math.max(before.best, wave + 1);
+  if (ticks >= RUSH_TICKS) return Math.max(from + START_STEP, deepStart(best));
+  if (!quit && ticks < SHORT_TICKS && from > 0 && from >= deepestOf(before)) return from - START_STEP;
+  return best > before.best ? Math.max(from, deepStart(best)) : from;
+}
 
 // コインで一番強くした設置物の倍率。設置物のほかの攻撃にも掛けないと、深く進むほど効かなくなる
 export function boostOf(run) {

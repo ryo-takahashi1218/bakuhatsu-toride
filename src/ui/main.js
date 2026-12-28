@@ -116,7 +116,7 @@ const pause = createPause({
   canOpen: () => Boolean(game.run) && !game.run.ended,
   onQuit: () => {
     giveUp(game.run);
-    settle(game.run);
+    settle(game.run, true);
     showBase('result', { ...finished, quit: true });
   },
 });
@@ -251,11 +251,11 @@ function simulateFrame(ticks, nextInput, collected) {
 }
 
 // 結果が出る前に閉じても失わないよう、決着した時点で保存する
-function settle(run) {
+function settle(run, quit = false) {
   const before = buyableUnlocks(save);
   const { best } = save;
   const result = resultOf(run);
-  recordResult(save, result);
+  recordResult(save, { ...result, quit });
   finished = { ...result, record: save.best > best, news: buyableUnlocks(save).filter((item) => !before.includes(item)) };
   persist();
 }

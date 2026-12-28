@@ -1,12 +1,11 @@
-import { CURRENCIES, STAGES, TICKS_PER_SECOND } from './data.js';
-import { START_STEP, deepStart } from './endless.js';
+import { CURRENCIES, STAGES } from './data.js';
+import { nextStart } from './endless.js';
 import { RESEARCH, WIDE, researchCost, researchUnlocked } from './research.js';
 import { createRng } from './rng.js';
 import { createRun, padAction, resultOf, step } from './run.js';
 
 const MAX_LOSSES_PER_STAGE = 30;
 const SEED_RANGE = 2 ** 32;
-const QUICK_LOSS_TICKS = 60 * TICKS_PER_SECOND;
 
 // この数より敵が多いときにスキルを使う
 const SKILL_CROWD = 40;
@@ -90,18 +89,18 @@ function buyResearch(research, purse, cleared, first) {
   }
 }
 
-// 1 周を終えたあとの無限モード。買い物をしながら、選べる一番深いウェーブから始め、すぐ負けたら手前に戻す
+// 1 周を終えたあとの無限モード。買い物をしながら、画面が次にすすめるウェーブから始める
 export function playEndless(seed, research, times, inputOf = evenInput) {
   const nextSeed = createRng(seed);
   const owned = { ...research };
   const purse = Object.fromEntries(CURRENCIES.map(({ id }) => [id, 0]));
   const log = [];
   let best = 0;
-  let back = 0;
+  let start = 0;
   for (let i = 0; i < times; i++) {
-    const from = Math.max(0, deepStart(best) - back);
+    const from = start;
     const result = playRun(STAGES.length, Math.floor(nextSeed() * SEED_RANGE), inputOf, owned, { cards: true, from });
-    back = result.ticks < QUICK_LOSS_TICKS ? back + 2 * START_STEP : 0;
+    start = nextStart({ best, start }, result);
     best = Math.max(best, result.wave + 1);
     for (const { id } of CURRENCIES) purse[id] += result[id];
     const before = Object.values(owned).reduce((sum, level) => sum + level, 0);

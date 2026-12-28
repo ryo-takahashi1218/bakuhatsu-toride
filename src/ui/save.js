@@ -39,6 +39,8 @@ export function normalizeSave(data) {
     // 無限モードで届いた一番先のウェーブ
     best,
     ...(best > 0 && { endlessRule: ENDLESS_RULE }),
+    // 無限モードで、次に始めるウェーブ（0 から）
+    ...(best > 0 && Number.isFinite(data.start) && { start: Math.min(countOf(data.start, best), best) }),
     played: data?.played === true,
     calm: data?.calm === true,
     ...(data?.muted === true && { muted: true }),
@@ -69,6 +71,7 @@ export function replaceSave(save, { guides, ...rest }) {
   Object.assign(save.guides, guides);
   delete save.muted;
   delete save.endlessRule;
+  delete save.start;
   delete save.seen;
   Object.assign(save, rest);
 }

@@ -178,8 +178,8 @@ export function earningsOf({ stage, effects: { gain, meteorCores }, dealt, kille
 }
 
 export function resultOf(run) {
-  const { stageIndex: stage, won, wave, waves, killed, coinsEarned, tick: ticks } = run;
-  return { stage, won, wave, waves, killed, coinsEarned, ...earningsOf(run), ticks };
+  const { stageIndex: stage, firstWave: from, won, wave, waves, killed, coinsEarned, tick: ticks } = run;
+  return { stage, from, won, wave, waves, killed, coinsEarned, ...earningsOf(run), ticks };
 }
 
 // 空きが無ければ何もせず -1
