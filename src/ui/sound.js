@@ -24,6 +24,7 @@ const SOUNDS = {
   meteor: { major: true, gap: 0.3, parts: [tone('sawtooth', 90, 45, 0.8, 0.3), noise(400, 1600, 0.7, 0.2)] },
   card: { major: true, gap: 0.1, parts: notes('triangle', [659, 988], 0.08, 0.3) },
   leak: { major: true, gap: 0.2, parts: [tone('sawtooth', 160, 70, 0.25, 0.3)] },
+  record: { major: true, gap: 1, parts: notes('square', [784, 1047, 1319], 0.09, 0.18) },
   clear: { major: true, gap: 1, parts: notes('square', [523, 659, 784, 1047], 0.13, 0.18) },
   lose: { major: true, gap: 1, parts: notes('triangle', [392, 330, 262, 196], 0.18, 0.3) },
   finale: { major: true, gap: 1, parts: [noise(1200, 60, 1.4, 0.7), tone('sine', 90, 30, 1.2, 0.5)] },
@@ -47,6 +48,7 @@ function namesOf(event) {
     case 'upgrade':
     case 'card':
     case 'leak':
+    case 'record':
       return [event.type];
     case 'skill':
       return [event.id];

@@ -29,6 +29,8 @@ const DEFEAT_RESULT_DELAY_MS = 1500;
 // ボスの大爆発と噴き出すコインが見えるまで
 const CLEAR_RESULT_DELAY_MS = 2600;
 const COIN_BUMP_SCALE = 1.3;
+// 出してから消えるまで（style.css の pop-in と同じ長さ）
+const RECORD_MS = 2400;
 const COIN_BUMP_MS = 180;
 const AFTER_CARD_LOCK_MS = 350;
 const TAP_RADIUS_CSS_PX = 28;
@@ -53,6 +55,7 @@ function backgroundOf(stage) {
 const renderer = createRenderer(canvas, sprites);
 const hudFort = testId('hud-fort');
 const hudWave = testId('hud-wave');
+const recordBanner = testId('record');
 const hudCoins = testId('hud-coins');
 
 const params = new URLSearchParams(location.search);
@@ -128,6 +131,7 @@ let pendingTicks = 0;
 let endedMs = 0;
 let fx = null;
 let coinBump = null;
+let recordTimer = 0;
 let finished = null;
 
 const game = {
@@ -173,6 +177,21 @@ function showSound() {
   }
 }
 
+// 無限モードで、これまでの記録を超えた瞬間に 1 回だけ出す
+function showRecord() {
+  if (hudWave.classList.contains('new-record')) return;
+  hudWave.classList.add('new-record');
+  recordBanner.textContent = `記録更新！\n${save.best} ウェーブを超えた`;
+  recordBanner.hidden = false;
+  recordTimer = setTimeout(hideRecord, RECORD_MS);
+  sound.events([{ type: 'record' }]);
+}
+
+function hideRecord() {
+  clearTimeout(recordTimer);
+  recordBanner.hidden = true;
+}
+
 function updateHud() {
   const { fort, wave, waves, coins } = game.run;
   if (shown.fort !== fort.hp) {
@@ -182,6 +201,7 @@ function updateHud() {
   if (shown.wave !== wave) {
     shown.wave = wave;
     hudWave.textContent = waves === Infinity ? wave + 1 : `${wave + 1}/${waves}`;
+    if (waves === Infinity && save.best > 0 && wave + 1 > save.best) showRecord();
   }
   if (shown.coins !== coins) {
     shown.coins = coins;
@@ -284,6 +304,8 @@ function startRun(stageIndex, from) {
   pendingTicks = 0;
   endedMs = 0;
   shown.fort = shown.wave = shown.coins = null;
+  hideRecord();
+  hudWave.classList.remove('new-record');
   guide.start();
   showScreen('run');
   updateHud();

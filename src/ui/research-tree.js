@@ -290,7 +290,8 @@ export function createResearchTree({ sprites, save, onBuy }) {
     }
     const { item, cost, buyable } = target;
     next.dataset.node = item.id;
-    nextLabel.textContent = `${buyable ? 'おすすめ' : 'もうすぐ'}：${item.name}`;
+    nextLabel.textContent = `${buyable ? 'おすすめ' : 'もうすぐ'}：`;
+    element('b', '', nextLabel).textContent = item.name;
     const amount = element('b', `cur-${item.currency}`, nextPrice);
     amount.textContent = buyable ? formatPrice(cost) : `あと ${formatPrice(cost - save[item.currency])}`;
     nextPrice.prepend(currencyIcon(sprites, item.currency, PRICE_ICON_SIZE));

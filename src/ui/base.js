@@ -45,6 +45,8 @@ export function createBaseScreen({ sprites, save, persist, onSortie }) {
   const calm = testId('base-calm');
   let result = null;
   let selected = 0;
+  let last = null;
+  let startedFrom = 0;
   let from = 0;
   let locked = false;
   let unlockTimer = 0;
@@ -132,7 +134,7 @@ export function createBaseScreen({ sprites, save, persist, onSortie }) {
       button.setAttribute('aria-pressed', index === selected);
     });
     const { name, endless } = stageOf(selected);
-    stageName.textContent = endless ? `無限モード：${name}` : `ステージ ${selected + 1}：${name}`;
+    stageName.textContent = endless ? `無限モード：どこまで進めるか挑戦` : `ステージ ${selected + 1}：${name}`;
     const deepest = deepStart(save.best);
     startWave.hidden = !endless || deepest === 0;
     stageName.hidden = !startWave.hidden;
@@ -165,6 +167,10 @@ export function createBaseScreen({ sprites, save, persist, onSortie }) {
     const lost = record ? '新記録！' : quit ? 'ここまで！' : wave + 1 >= waves - 1 ? 'あと少し！' : 'やられた…';
     testId('result-title').textContent = won ? cleared : lost;
     testId('result-killed').textContent = killed;
+    // 同じ所から始めた前の回より、多く倒せたときだけ
+    const place = `${stage}:${stage === ENDLESS_INDEX ? startedFrom : 0}`;
+    testId('result-more').textContent = last?.place === place && killed > last.killed ? `前回 +${killed - last.killed}` : '';
+    last = { place, killed };
     testId('result-wave').textContent = wave + 1;
     testId('result-waves').textContent = waves === Infinity ? '' : `/${waves}`;
     for (const { id, amount } of gains) amount.textContent = formatAmount(finished[id] ?? 0);
@@ -192,6 +198,7 @@ export function createBaseScreen({ sprites, save, persist, onSortie }) {
 
   sortie.addEventListener('click', () => {
     tree.close();
+    startedFrom = from;
     onSortie(selected, from);
   });
 
