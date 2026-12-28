@@ -158,7 +158,7 @@ export function createBaseScreen({ sprites, save, persist, onSortie }) {
   }
 
   function showResult(finished) {
-    const { stage, won, wave, killed, record, quit } = finished;
+    const { stage, won, wave, waves, killed, record, quit } = finished;
     result = { stage, next: won ? stage + 1 : stage };
     selected = result.next;
     const cleared = stage === STAGES.length - 1 ? '全ステージ クリア！' : 'クリア！';
@@ -166,6 +166,7 @@ export function createBaseScreen({ sprites, save, persist, onSortie }) {
     testId('result-title').textContent = won ? cleared : lost;
     testId('result-killed').textContent = killed;
     testId('result-wave').textContent = wave + 1;
+    testId('result-waves').textContent = waves === Infinity ? '' : `/${waves}`;
     for (const { id, amount } of gains) amount.textContent = formatAmount(finished[id] ?? 0);
     drawResultArt(art, sprites, won || record);
   }

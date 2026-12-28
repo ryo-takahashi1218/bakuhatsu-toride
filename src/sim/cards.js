@@ -12,6 +12,7 @@ const stack = (key, value) => (run) => {
 };
 
 const TWIN_DAMAGE = 0.35;
+const PIERCE_DAMAGE = 1.3;
 const SHATTER_DAMAGE = 40;
 const SHATTER_BLAST = 40;
 const ICELOCK_TICKS = 30;
@@ -31,7 +32,7 @@ export const CARDS = [
   once(card('twin', 'missile', '二度爆発', 'ミサイルの爆発が 2 回起きる', perk('twin', TWIN_DAMAGE))),
   card('salvo', 'missile', '追いうち弾', 'ミサイルが 1 本増える', stack('salvo', 1)),
   card('push', 'missile', '爆風', '爆発の押し戻しが 2 倍', stack('push', 1)),
-  once(card('pierce', 'scatter', 'つらぬき弾', 'バラマキ砲が固い敵にも効く', perk('pierce', true))),
+  once(card('pierce', 'scatter', 'つらぬき弾', 'バラマキ砲の威力が 1.3 倍で、固い敵にも効く', perk('pierce', PIERCE_DAMAGE))),
   card('shatter', 'frost', '砕ける氷', '遅い敵は倒すと砕けて周りも傷つく', (run) => {
     run.perks.shatter += SHATTER_DAMAGE;
     run.perks.shatterBlast = SHATTER_BLAST;
@@ -55,7 +56,7 @@ export const CARDS = [
 ];
 
 export const createPerks = () => ({
-  twin: 0, salvo: 0, push: 0, pierce: false, shatter: 0, shatterBlast: 0, icelock: 0, rebound: false, mines: 0,
+  twin: 0, salvo: 0, push: 0, pierce: 0, shatter: 0, shatterBlast: 0, icelock: 0, rebound: false, mines: 0,
   cluster: 0, carpet: 0, charge: 0, starChance: 0, starDamage: 0, starBlast: 0, starTicks: 0, bounty: 0,
 });
 

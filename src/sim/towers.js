@@ -67,6 +67,7 @@ export function fireLine(run, x, y, dx, dy, range, damage, origin = 'scatter') {
   const width = TOWERS.scatter.lineWidth + run.effects.lineWidth;
   const armorScale = Math.min(1, TOWERS.scatter.armorScale + run.effects.armorScale);
   const own = origin === 'scatter';
+  const power = damage * (run.perks.pierce || 1);
   for (let slot = 0; slot < run.monsters.length && !run.ended; slot++) {
     const m = run.monsters[slot];
     if (!m.alive) continue;
@@ -75,8 +76,8 @@ export function fireLine(run, x, y, dx, dy, range, damage, origin = 'scatter') {
     if (along < 0 || along > range || aside > m.r + width) continue;
     const armor = MONSTERS[m.kind].armored && !run.perks.pierce ? armorScale : 1;
     if (own && (run.effects.markScale > 1 || run.effects.shotMark > 1)) m.markTicks = MARK_TICKS;
-    hurt(run, slot, damage * armor, dx, dy, false, false, origin);
-    if (own) onScatterHit(run, m, damage);
+    hurt(run, slot, power * armor, dx, dy, false, false, origin);
+    if (own) onScatterHit(run, m, power);
   }
 }
 

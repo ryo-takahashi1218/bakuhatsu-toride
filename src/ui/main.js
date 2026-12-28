@@ -16,6 +16,7 @@ import { showEvents } from './show-events.js';
 import { createUpdates } from './updates.js';
 import { createSound } from './sound.js';
 import { clearPriceTags, createSprites, createStageBackground } from './sprites.js';
+import { createCardIcons } from './sprites-cards.js';
 import { createUnlockSprites } from './sprites-unlocks.js';
 import { createTray } from './tray.js';
 import { createEarnings } from './wallet.js';
@@ -38,6 +39,7 @@ const testId = (id) => document.querySelector(`[data-testid="${id}"]`);
 const canvas = document.getElementById('field');
 const sprites = createSprites({ field: FIELD, path: STAGES[0].path, pads: STAGES[0].pads });
 sprites.unlocks = createUnlockSprites();
+sprites.cards = createCardIcons();
 let backgroundStage = STAGES[0];
 
 // 背景は大きいので、今のステージの 1 枚だけを持つ
@@ -395,6 +397,7 @@ function rebakeSprites() {
   const { path, pads } = backgroundStage;
   const fresh = createSprites({ field: FIELD, path, pads });
   fresh.unlocks = createUnlockSprites();
+  fresh.cards = createCardIcons();
   adopt(sprites, fresh);
   clearPriceTags();
   for (const node of document.querySelectorAll('canvas')) node.repaint?.();

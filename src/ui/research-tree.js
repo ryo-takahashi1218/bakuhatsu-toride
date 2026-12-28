@@ -200,6 +200,15 @@ export function createResearchTree({ sprites, save, onBuy }) {
   });
   const views = branches.flatMap((branch) => branch.views);
 
+  // 1 つも買ったことのない人にだけ、最初の節の横に出す
+  const [first] = views;
+  const tip = element('span', '', first.button.parentElement);
+  tip.id = 'buy-tip';
+  tip.dataset.testid = 'buy-tip';
+  tip.setAttribute('role', 'status');
+  tip.textContent = 'タップして\n強くなる';
+  tip.style.gridColumn = `1 / ${parseInt(first.button.style.gridColumn, 10)}`;
+
   function openPicker(value) {
     tabRoot.classList.toggle('open', value);
     picker.setAttribute('aria-expanded', value);
@@ -331,6 +340,7 @@ export function createResearchTree({ sprites, save, onBuy }) {
       tab.disabled = locked;
     }
     picker.disabled = locked;
+    tip.hidden = !first.buyable || views.some(({ item }) => levelOf(item.id) > 0);
     renderNext();
   }
 

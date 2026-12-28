@@ -7,14 +7,6 @@ const ICON_SIZE = 56;
 const MANY_FROM = 3;
 const TAKEN_SIZE = 26;
 
-function iconOf(sprites, run, { id, needs }) {
-  const { icons } = sprites.unlocks;
-  if (needs === 'skill') return icons[run.skills[0].id];
-  if (needs) return icons[needs];
-  if (id === 'star') return icons.meteor;
-  return id === 'repair' ? sprites.bases[2] : sprites.coins[0];
-}
-
 export function createCardsView({ overlay, list, takenRoot, sprites, onPick }) {
   let offer = null;
   let takenCount = 0;
@@ -30,7 +22,7 @@ export function createCardsView({ overlay, list, takenRoot, sprites, onPick }) {
       button.className = card.gold ? 'card gold' : 'card';
       button.dataset.testid = `card-${index}`;
       button.disabled = true;
-      const icon = iconCanvas(iconOf(sprites, run, card), ICON_SIZE);
+      const icon = iconCanvas(sprites.cards[card.id], ICON_SIZE);
       const name = document.createElement('b');
       name.textContent = card.name;
       const effect = document.createElement('span');
@@ -62,7 +54,7 @@ export function createCardsView({ overlay, list, takenRoot, sprites, onPick }) {
     while (takenCount < run.takenCards.length) {
       const card = offered.get(run.takenCards[takenCount++]);
       if (!card) continue;
-      const icon = iconCanvas(iconOf(sprites, run, card), TAKEN_SIZE, 'taken');
+      const icon = iconCanvas(sprites.cards[card.id], TAKEN_SIZE, 'taken');
       icon.removeAttribute('aria-hidden');
       icon.setAttribute('role', 'img');
       icon.setAttribute('aria-label', card.name);

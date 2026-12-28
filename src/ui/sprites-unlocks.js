@@ -1,16 +1,16 @@
 import { TOWER_LEVELS } from './sprites.js';
 
 const SLOW_STEPS = 8;
-const DEFAULT_SCALE = 2.5;
+export const DEFAULT_SCALE = 2.5;
 const LINE = 2;
 const THIN_LINE = 1.4;
 const TURRET_HALF = 28;
 const BODY_HALF_W = 28;
 const BODY_HALF_H = 56;
-const ICON_HALF = 20;
+export const ICON_HALF = 20;
 export const ICE_RADIUS = 16;
 
-const COLOR = {
+export const COLOR = {
   outline: '#15121f',
   light: '#fff6d8',
   shade: '#2b1250',
@@ -46,25 +46,25 @@ function mix(from, to, amount) {
 const lighter = (color, amount) => mix(color, COLOR.light, amount);
 const darker = (color, amount) => mix(color, COLOR.shade, amount);
 
-function ellipsePath(x, y, rx, ry = rx, rotation = 0) {
+export function ellipsePath(x, y, rx, ry = rx, rotation = 0) {
   const path = new Path2D();
   path.ellipse(x, y, rx, ry, rotation, 0, Math.PI * 2);
   return path;
 }
 
-function linePath(points) {
+export function linePath(points) {
   const path = new Path2D();
   points.forEach(([x, y], i) => (i ? path.lineTo(x, y) : path.moveTo(x, y)));
   return path;
 }
 
-function polygonPath(points) {
+export function polygonPath(points) {
   const path = linePath(points);
   path.closePath();
   return path;
 }
 
-function boxPath(x, y, w, h, radius) {
+export function boxPath(x, y, w, h, radius) {
   const path = new Path2D();
   path.roundRect(x, y, w, h, radius);
   return path;
@@ -78,14 +78,14 @@ function strokeShape(ctx, path, color = COLOR.outline, width = LINE) {
   ctx.stroke(path);
 }
 
-const strokeLine = (ctx, points, color, width) => strokeShape(ctx, linePath(points), color, width);
+export const strokeLine = (ctx, points, color, width) => strokeShape(ctx, linePath(points), color, width);
 
-function outlinedLine(ctx, points, color, width) {
+export function outlinedLine(ctx, points, color, width) {
   strokeLine(ctx, points, COLOR.outline, width + LINE * 1.6);
   strokeLine(ctx, points, color, width);
 }
 
-function fillShape(ctx, path, color) {
+export function fillShape(ctx, path, color) {
   ctx.fillStyle = color;
   ctx.fill(path);
 }
@@ -98,7 +98,7 @@ function fillOutsideOf(ctx, path, dx, dy, color) {
   ctx.fill(rest, 'evenodd');
 }
 
-function toon(ctx, path, color, { depth = 2.4, line = LINE, light = 0.55, shade = 0.36 } = {}) {
+export function toon(ctx, path, color, { depth = 2.4, line = LINE, light = 0.55, shade = 0.36 } = {}) {
   ctx.save();
   ctx.clip(path);
   fillShape(ctx, path, color);
@@ -108,13 +108,13 @@ function toon(ctx, path, color, { depth = 2.4, line = LINE, light = 0.55, shade 
   strokeShape(ctx, path, COLOR.outline, line);
 }
 
-function glint(ctx, x, y, rx, ry) {
+export function glint(ctx, x, y, rx, ry) {
   ctx.globalAlpha = 0.85;
   fillShape(ctx, ellipsePath(x, y, rx, ry, -0.6), COLOR.white);
   ctx.globalAlpha = 1;
 }
 
-function makeSprite(scale, halfW, halfH, paint) {
+export function makeSprite(scale, halfW, halfH, paint) {
   const canvas = document.createElement('canvas');
   canvas.width = Math.ceil(halfW * 2 * scale);
   canvas.height = Math.ceil(halfH * 2 * scale);
@@ -136,7 +136,7 @@ function tinted(sprite, color) {
   return { canvas, halfW: sprite.halfW, halfH: sprite.halfH };
 }
 
-function starPath(x, y, outer, inner, points) {
+export function starPath(x, y, outer, inner, points) {
   return polygonPath(Array.from({ length: points * 2 }, (_, i) => {
     const angle = (i / (points * 2)) * Math.PI * 2 - Math.PI / 2;
     const reach = i % 2 ? inner : outer;
@@ -145,7 +145,7 @@ function starPath(x, y, outer, inner, points) {
 }
 
 // 下端の中央を (x, y) にした六角柱の結晶
-function crystal(ctx, x, y, w, h, tilt = 0, color = COLOR.ice) {
+export function crystal(ctx, x, y, w, h, tilt = 0, color = COLOR.ice) {
   ctx.save();
   ctx.translate(x, y);
   ctx.rotate(tilt);
@@ -279,7 +279,7 @@ function drawMineBody(ctx, level) {
 
 // ---- 弾・地雷・爆弾・隕石・氷 ----
 
-function drawMineShape(ctx, x, y, size, lit) {
+export function drawMineShape(ctx, x, y, size, lit) {
   ctx.save();
   ctx.translate(x, y);
   ctx.scale(size, size);
@@ -306,7 +306,7 @@ function drawPellet(ctx) {
   fillShape(ctx, ellipsePath(1, -1, 1.2), COLOR.white);
 }
 
-function drawShell(ctx) {
+export function drawShell(ctx) {
   for (const side of [-1, 1]) toon(ctx, polygonPath([[-8, side * 5], [-14, side * 9], [-13, side * 2]]), COLOR.redDark, { depth: 0.8, line: 1.6 });
   toon(ctx, ellipsePath(0, 0, 12, 8.5), COLOR.steelDark, { depth: 3, light: 0.75 });
   toon(ctx, boxPath(-3, -8.6, 4.4, 17.2, 2), COLOR.red, { depth: 1.2, line: 1.5 });
@@ -314,7 +314,7 @@ function drawShell(ctx) {
 }
 
 // 下向きに落ちる
-function drawBomb(ctx) {
+export function drawBomb(ctx) {
   for (const side of [-1, 1]) toon(ctx, polygonPath([[side * 2, -6], [side * 8, -13], [side * 7, -4]]), COLOR.red, { depth: 0.8, line: 1.6 });
   toon(ctx, boxPath(-2.5, -13, 5, 7, 1), COLOR.redDark, { depth: 0.8, line: 1.6 });
   toon(ctx, smoothBombPath(), COLOR.steel, { depth: 3, light: 0.7 });
@@ -333,7 +333,7 @@ function smoothBombPath() {
 }
 
 // +x に進み、炎は後ろへ伸びる
-function drawMeteorRock(ctx) {
+export function drawMeteorRock(ctx) {
   for (const [reach, width, color] of [[-44, 16, COLOR.red], [-34, 12, COLOR.orange], [-23, 8, COLOR.yellow]]) {
     const flame = polygonPath([[4, -width], [reach * 0.45, -width * 0.8], [reach * 0.75, -width * 1.05], [reach * 0.65, -width * 0.35], [reach, 0], [reach * 0.6, width * 0.3], [reach * 0.8, width], [reach * 0.4, width * 0.8], [4, width]]);
     fillShape(ctx, flame, color);
@@ -375,7 +375,7 @@ function drawCrumbleIcon(ctx) {
   fillShape(ctx, starPath(0, 0, 6, 2, 4), COLOR.white);
 }
 
-function turnedInIcon(ctx, x, y, angle, size, paint) {
+export function turnedInIcon(ctx, x, y, angle, size, paint) {
   ctx.save();
   ctx.translate(x, y);
   ctx.rotate(angle);
