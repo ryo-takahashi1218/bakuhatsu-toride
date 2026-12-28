@@ -162,7 +162,7 @@ export function createBaseScreen({ sprites, save, persist, onSortie }) {
     result = { stage, next: won ? stage + 1 : stage };
     selected = result.next;
     const cleared = stage === STAGES.length - 1 ? '全ステージ クリア！' : 'クリア！';
-    const lost = record ? '新記録！' : quit ? 'ここまで！' : 'やられた…';
+    const lost = record ? '新記録！' : quit ? 'ここまで！' : wave + 1 >= waves - 1 ? 'あと少し！' : 'やられた…';
     testId('result-title').textContent = won ? cleared : lost;
     testId('result-killed').textContent = killed;
     testId('result-wave').textContent = wave + 1;

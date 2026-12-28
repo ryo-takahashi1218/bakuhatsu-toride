@@ -1,6 +1,6 @@
-// スキルツリー：枝のタブ、枝ごとの節、「次に買える」の帯
-import { CURRENCIES, SKILLS, TOWERS } from '../sim/data.js';
-import { BRANCHES, RESEARCH, researchCost, researchUnlocked } from '../sim/research.js';
+// スキルツリー：枝のタブ、枝ごとの節、「おすすめ」の帯
+import { CURRENCIES, SKILLS, STAGES, TOWERS } from '../sim/data.js';
+import { BRANCHES, RESEARCH, WIDE, researchCost, researchUnlocked } from '../sim/research.js';
 import { iconCanvas } from './art.js';
 import { formatPrice } from './number.js';
 import { buyResearch } from './progress.js';
@@ -253,14 +253,19 @@ export function createResearchTree({ sprites, save, onBuy }) {
     replay(target.button, 'spot');
   });
 
-  // 設置物とスキルの解放を先に、あとは持ち分に対していちばん安い節をすすめる
+  // 買えるものは、設置物とスキルの解放、全体に効く節、そのほかの順。同じ順の中では、持ち分に対していちばん安い節
+  function rankOf(item) {
+    if (isUnlock(item)) return 0;
+    return save.cleared < STAGES.length && WIDE.has(item.id) ? 1 : 2;
+  }
+
   function recommend() {
     let best = null;
     let bestScore = Infinity;
     for (const view of views) {
       if (!view.open || view.cost === null) continue;
       const share = view.cost / Math.max(1, save[view.item.currency]);
-      const score = share <= 1 && isUnlock(view.item) ? share - 1 : share;
+      const score = share <= 1 ? rankOf(view.item) + share : 3 + share;
       if (score >= bestScore) continue;
       best = view;
       bestScore = score;
@@ -285,7 +290,7 @@ export function createResearchTree({ sprites, save, onBuy }) {
     }
     const { item, cost, buyable } = target;
     next.dataset.node = item.id;
-    nextLabel.textContent = `${buyable ? '次に買える' : 'もうすぐ'}：${item.name}`;
+    nextLabel.textContent = `${buyable ? 'おすすめ' : 'もうすぐ'}：${item.name}`;
     const amount = element('b', `cur-${item.currency}`, nextPrice);
     amount.textContent = buyable ? formatPrice(cost) : `あと ${formatPrice(cost - save[item.currency])}`;
     nextPrice.prepend(currencyIcon(sprites, item.currency, PRICE_ICON_SIZE));

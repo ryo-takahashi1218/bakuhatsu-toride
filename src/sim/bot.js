@@ -1,6 +1,6 @@
 import { CURRENCIES, STAGES, TICKS_PER_SECOND } from './data.js';
 import { START_STEP, deepStart } from './endless.js';
-import { RESEARCH, researchCost, researchUnlocked } from './research.js';
+import { RESEARCH, WIDE, researchCost, researchUnlocked } from './research.js';
 import { createRng } from './rng.js';
 import { createRun, padAction, resultOf, step } from './run.js';
 
@@ -68,8 +68,7 @@ export function playRun(stageIndex, seed, inputOf = botInput, research = {}, opt
 }
 
 // 2 つ目の買い方：全部に効く節と解放を先に買い、余りでほかを買う
-const FOCUS = new Set(['power', 'blast', 'chain', 'volley', 'funds', 'wall', 'master']);
-export const focusFirst = (item) => FOCUS.has(item.id) || item.kind !== 'boost';
+export const focusFirst = (item) => WIDE.has(item.id) || item.kind !== 'boost';
 
 // それぞれの財布で買える中の一番安いものを、買えるものが無くなるまで買う
 function buyResearch(research, purse, cleared, first) {

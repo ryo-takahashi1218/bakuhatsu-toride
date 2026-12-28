@@ -49,6 +49,9 @@ export function ownedIds(research, table) {
   return Object.keys(table).filter((id) => BY_ID.has(id) && levelOf(research, BY_ID.get(id)) > 0);
 }
 
+// どの設置物を使っていても効く節。クリアまでは、これを先に買うと早く勝てる（docs/adr/0031）
+export const WIDE = new Set(['power', 'blast', 'chain', 'volley', 'funds', 'wall', 'master']);
+
 export function researchCost(research, id) {
   const item = BY_ID.get(id);
   if (!item) return null;
