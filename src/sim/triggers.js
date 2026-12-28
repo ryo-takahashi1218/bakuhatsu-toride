@@ -1,6 +1,7 @@
 // 節のうち、倒した数・ウェーブ・砦に着かれたとき・決まった秒ごとに起きるもの
 import { AIM_MIN_Y, FORT, SKILLS, TICKS_PER_SECOND, TOWERS } from './data.js';
 import { ROUTES, blast, chill, densest, fill, hurt, place } from './combat.js';
+import { skillScaleOf } from './endless.js';
 import { addBlast, addOne, floatStorm } from './procs.js';
 import { flyTo, fireLine, frontOf, nearest } from './towers.js';
 
@@ -260,7 +261,7 @@ export function growSpikes(run) {
   const targets = seen(run);
   for (let i = 0; i < run.effects.spikes && targets.length > 0; i++) {
     const m = run.monsters[targets[Math.floor(run.nodeRng() * targets.length)]];
-    drop(run, 'spike', m.x, m.y, SPIKE.ticks + i * SPIKE.gap, SPIKE.r, SPIKE.damage * run.effects.damageScale);
+    drop(run, 'spike', m.x, m.y, SPIKE.ticks + i * SPIKE.gap, SPIKE.r, SPIKE.damage * run.effects.damageScale * skillScaleOf(run));
   }
 }
 
@@ -274,7 +275,7 @@ export function noteSkill(run, id) {
   const targets = seen(run);
   for (let i = 0; i < run.effects.finale; i++) {
     const m = targets.length > 0 ? run.monsters[targets[Math.floor(run.nodeRng() * targets.length)]] : FORT;
-    drop(run, 'firework', m.x, m.y, FINALE.ticks + i * FINALE.gap, FINALE.r, FINALE.damage * run.effects.damageScale);
+    drop(run, 'firework', m.x, m.y, FINALE.ticks + i * FINALE.gap, FINALE.r, FINALE.damage * run.effects.damageScale * skillScaleOf(run));
   }
 }
 

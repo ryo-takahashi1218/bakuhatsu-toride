@@ -1,4 +1,5 @@
 import { AIM_MIN_Y, FORT, SKILLS, TICKS_PER_SECOND } from './data.js';
+import { skillScaleOf } from './endless.js';
 import { addBlast, followMeteor, stopAll } from './procs.js';
 import { dropMines } from './towers.js';
 import { growSpikes, noteSkill, pullTo } from './triggers.js';
@@ -27,7 +28,8 @@ const USE = {
     lead.progress = front;
     place(route, lead);
     run.events.push({ type: 'skill', id: 'airstrike', x: lead.x, y: lead.y });
-    const { damage: power, radius } = run.effects.of.airstrike;
+    const { radius } = run.effects.of.airstrike;
+    const power = run.effects.of.airstrike.damage * skillScaleOf(run);
     const bombs = (count + run.effects.bombs) * (1 + run.perks.carpet);
     for (let i = 0; i < bombs; i++) {
       lead.progress = Math.max(0, front - (i * spacing) / (1 + run.perks.carpet));
@@ -76,14 +78,16 @@ const USE = {
     if (run.effects.windRate > 0) run.windUntil = run.tick + WIND_TICKS;
     if (run.effects.secondFreeze > 0) run.procs.secondWave = Math.min(run.procs.secondWave, run.tick + SECOND_WAVE_TICKS);
     if (run.effects.freezeDamage === 0) return;
+    const frostbite = run.effects.freezeDamage * skillScaleOf(run);
     for (let slot = 0; slot < run.monsters.length && !run.ended; slot++) {
-      if (run.monsters[slot].alive) hurt(run, slot, run.effects.freezeDamage, 0, -1, false, false, 'freeze');
+      if (run.monsters[slot].alive) hurt(run, slot, frostbite, 0, -1, false, false, 'freeze');
     }
   },
 
   meteor(run, targets) {
     const { ticks, damage, blast } = SKILLS.meteor;
-    const { damage: power, radius } = run.effects.of.meteor;
+    const { radius } = run.effects.of.meteor;
+    const power = run.effects.of.meteor.damage * skillScaleOf(run);
     const r = blast * radius;
     const { x, y } = leadOf(run, run.monsters[densest(run, r, targets)], ticks, TICKS_PER_SECOND);
     if (!addFall(run, ticks, x, y, damage * power, r, 'meteor')) return false;

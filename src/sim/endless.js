@@ -9,6 +9,7 @@ const HP_STEP = 1.5;
 const LEAK_WAVES = 10;
 const START_COINS_PER_WAVE = 700;
 const START_BACK = 20;
+const SKILL_SCALE = 3;
 export const START_STEP = 5;
 export const RUSH_TICKS = 330 * TICKS_PER_SECOND;
 const RUSH_SCALE = 3;
@@ -65,3 +66,11 @@ export const recordFromOld = (best) => (best <= PLAIN_WAVES ? best : PLAIN_WAVES
 
 // 最高記録から、始められる一番深いウェーブ（0 から）を決める
 export const deepStart = (best) => Math.max(0, Math.floor((best - START_BACK) / START_STEP) * START_STEP);
+
+// コインで強くした設置物と一緒に、スキルも強くする。無いと、深く進むほどスキルが効かなくなる
+export function skillScaleOf(run) {
+  if (!run.stage.endless) return 1;
+  let most = 1;
+  for (const tower of run.towers) if (tower) most = Math.max(most, tower.boost);
+  return most * SKILL_SCALE;
+}
