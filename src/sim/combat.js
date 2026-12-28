@@ -212,7 +212,7 @@ export function hurt(run, slot, base, dx, dy, isBlast, crumbled = false, origin 
   }
   if (perks.starChance > 0 && run.procRng() < perks.starChance * worth) {
     const x = Math.max(0, Math.min(FIELD.w, m.x));
-    if (addFall(run, perks.starTicks, x, m.y, perks.starDamage * run.effects.damageScale * boostOf(run), perks.starBlast * run.effects.blastScale, 'card')) {
+    if (addFall(run, perks.starTicks, x, m.y, perks.starShare * m.maxHp, perks.starBlast * run.effects.blastScale, 'card')) {
       run.events.push({ type: 'meteorDrop', x, y: m.y, ticks: perks.starTicks });
     }
   }

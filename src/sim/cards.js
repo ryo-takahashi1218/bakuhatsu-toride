@@ -17,7 +17,8 @@ const SHATTER_DAMAGE = 40;
 const SHATTER_BLAST = 40;
 const ICELOCK_TICKS = 30;
 const STAR_CHANCE = 0.08;
-const STAR_DAMAGE = 900;
+// 倒した敵の最大 HP に掛ける。どのステージでも同じように効かせるため
+const STAR_SHARE = 0.5;
 const STAR_BLAST = 60;
 const STAR_TICKS = 30;
 const BOUNTY_RATE = 0.5;
@@ -45,7 +46,7 @@ export const CARDS = [
   card('charge', 'skill', '早だめ', 'スキルが 1.5 倍の速さでたまる', stack('charge', CHARGE_RATE)),
   card('star', null, '星くず', '敵を倒すと、たまに小さい隕石', (run) => {
     run.perks.starChance += STAR_CHANCE;
-    Object.assign(run.perks, { starDamage: STAR_DAMAGE, starBlast: STAR_BLAST, starTicks: STAR_TICKS });
+    Object.assign(run.perks, { starShare: STAR_SHARE, starBlast: STAR_BLAST, starTicks: STAR_TICKS });
   }),
   card('bounty', null, 'ごほうび', '倒したときのコインが 1.5 倍', stack('bounty', BOUNTY_RATE)),
   card('repair', null, '砦の修理', '砦の HP を 40% 回復し、上限 +20%', ({ fort }) => {
@@ -57,7 +58,7 @@ export const CARDS = [
 
 export const createPerks = () => ({
   twin: 0, salvo: 0, push: 0, pierce: 0, shatter: 0, shatterBlast: 0, icelock: 0, rebound: false, mines: 0,
-  cluster: 0, carpet: 0, charge: 0, starChance: 0, starDamage: 0, starBlast: 0, starTicks: 0, bounty: 0,
+  cluster: 0, carpet: 0, charge: 0, starChance: 0, starShare: 0, starBlast: 0, starTicks: 0, bounty: 0,
 });
 
 function owns(run, needs) {

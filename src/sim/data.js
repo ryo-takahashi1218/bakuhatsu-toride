@@ -89,9 +89,9 @@ export const TOWERS = {
     summary: '道に地雷を置く',
     volleyRate: 0.2,
     levels: [
-      { cost: 600, damage: 290, blast: 44, interval: 95, range: 100, max: 3 },
-      { cost: 800, damage: 390, blast: 50, interval: 88, range: 105, max: 4 },
-      { cost: 1600, damage: 530, blast: 58, interval: 80, range: 110, max: 5 },
+      { cost: 600, damage: 305, blast: 44, interval: 95, range: 100, max: 3 },
+      { cost: 800, damage: 410, blast: 50, interval: 88, range: 105, max: 4 },
+      { cost: 1600, damage: 555, blast: 58, interval: 80, range: 110, max: 5 },
     ],
   },
   mortar: {
@@ -194,7 +194,7 @@ export const STAGES = [
     hpRamp: 42,
     coinRate: 0.68,
     speedRate: 1,
-    coreRate: 1,
+    coreRate: 1.25,
     pay: 3,
     waves: [
       [group('tokoru', 50, 7)],
@@ -212,7 +212,7 @@ export const STAGES = [
     path: points([[300, -30], [300, 90], [60, 90], [60, 205], [300, 205], [300, 320], [180, 320], [180, 560]]),
     pads: padsAt([[245, 35], [240, 262], [235, 390], [120, 147], [125, 262], [230, 147], [125, 390]]),
     startCoins: 600,
-    hpRate: 34,
+    hpRate: 39,
     hpRamp: 38,
     coinRate: 0.67,
     speedRate: 1,
