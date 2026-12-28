@@ -68,10 +68,11 @@ export const recordFromOld = (best) => (best <= PLAIN_WAVES ? best : PLAIN_WAVES
 // 最高記録から、始められる一番深いウェーブ（0 から）を決める
 export const deepStart = (best) => Math.max(0, Math.floor((best - Math.max(START_BACK, best * START_BACK_SHARE)) / START_STEP) * START_STEP);
 
-// コインで強くした設置物と一緒に、スキルも強くする。無いと、深く進むほどスキルが効かなくなる
-export function skillScaleOf(run) {
-  if (!run.stage.endless) return 1;
+// コインで一番強くした設置物の倍率。設置物のほかの攻撃にも掛けないと、深く進むほど効かなくなる
+export function boostOf(run) {
   let most = 1;
-  for (const tower of run.towers) if (tower) most = Math.max(most, tower.boost);
-  return most * SKILL_SCALE;
+  if (run.stage.endless) for (const tower of run.towers) if (tower) most = Math.max(most, tower.boost);
+  return most;
 }
+
+export const skillScaleOf = (run) => (run.stage.endless ? boostOf(run) * SKILL_SCALE : 1);

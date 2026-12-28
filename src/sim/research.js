@@ -62,6 +62,7 @@ const STACK_NODES = 10;
 export const doubling = ({ doubles }, level) => (doubles ? 2 ** Math.floor(level / doubles) : 1);
 
 const MASTER_HP = 25;
+const REGEN_SHARE = 0.01;
 const EMBER = {
   missile: ['ms_ember', 36, 2], bomb: ['as_ember', 34, 3], meteor: ['mt_ember', 80, 4],
   chain: ['chain_fire', 34, 1.5], mine: ['mi_ember', 30, 3], mortar: ['mo_ember', 46, 3],
@@ -120,6 +121,7 @@ export function researchEffects(research) {
     extraCoins: Math.min(TOP, add('funds')),
     extraHp: Math.min(TOP, add('wall') + levels.master * MASTER_HP),
     regen: add('fort_regen'),
+    regenShare: levels.fort_regen * REGEN_SHARE,
     killCoins: scale('coin_kill'),
     waveCoins: plus('coin_wave'),
     gain: { cores: 1 + add('gain_core'), gears: 1 + add('gain_gear'), gems: 1 + add('gain_gem'), win: 1 + add('gain_win') },
@@ -188,7 +190,7 @@ export function researchEffects(research) {
     echo: -add('core_echo'),
     revenge: Math.min(TOP, add('fort_revenge') * damageScale),
     mud: add('fort_mud'),
-    standHp: add('fort_stand'),
+    standShare: add('fort_stand'),
     freeBuilds: add('coin_tower'),
     goldCoins: Math.min(TOP, add('coin_gold')),
     moreCards: add('card_more'),

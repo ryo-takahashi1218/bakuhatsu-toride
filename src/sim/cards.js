@@ -12,17 +12,17 @@ const stack = (key, value) => (run) => {
 };
 
 const TWIN_DAMAGE = 0.35;
-const SHATTER_DAMAGE = 8;
-const SHATTER_BLAST = 30;
+const SHATTER_DAMAGE = 40;
+const SHATTER_BLAST = 40;
 const ICELOCK_TICKS = 30;
 const STAR_CHANCE = 0.08;
-const STAR_DAMAGE = 20;
-const STAR_BLAST = 40;
+const STAR_DAMAGE = 900;
+const STAR_BLAST = 60;
 const STAR_TICKS = 30;
 const BOUNTY_RATE = 0.5;
 const CHARGE_RATE = 0.5;
-const REPAIR_HP = 20;
-const REPAIR_MAX_HP = 10;
+const REPAIR_SHARE = 0.4;
+const REPAIR_MAX_SHARE = 0.2;
 const OFFER_SIZE = 3;
 // 選んだことのあるカードの出やすさ
 const TAKEN_WEIGHT = 0.2;
@@ -47,9 +47,10 @@ export const CARDS = [
     Object.assign(run.perks, { starDamage: STAR_DAMAGE, starBlast: STAR_BLAST, starTicks: STAR_TICKS });
   }),
   card('bounty', null, 'ごほうび', '倒したときのコインが 1.5 倍', stack('bounty', BOUNTY_RATE)),
-  card('repair', null, '砦の修理', '砦の HP を 20 回復し、上限 +10', ({ fort }) => {
-    fort.maxHp += REPAIR_MAX_HP;
-    fort.hp = Math.min(fort.maxHp, fort.hp + REPAIR_HP);
+  card('repair', null, '砦の修理', '砦の HP を 40% 回復し、上限 +20%', ({ fort }) => {
+    const { maxHp } = fort;
+    fort.maxHp += Math.round(maxHp * REPAIR_MAX_SHARE);
+    fort.hp = Math.min(fort.maxHp, fort.hp + Math.round(maxHp * REPAIR_SHARE));
   }),
 ];
 

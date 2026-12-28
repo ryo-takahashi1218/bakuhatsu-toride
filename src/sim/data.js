@@ -89,9 +89,9 @@ export const TOWERS = {
     summary: '道に地雷を置く',
     volleyRate: 0.2,
     levels: [
-      { cost: 600, damage: 230, blast: 44, interval: 95, range: 100, max: 3 },
-      { cost: 800, damage: 310, blast: 50, interval: 88, range: 105, max: 4 },
-      { cost: 1600, damage: 420, blast: 58, interval: 80, range: 110, max: 5 },
+      { cost: 600, damage: 290, blast: 44, interval: 95, range: 100, max: 3 },
+      { cost: 800, damage: 390, blast: 50, interval: 88, range: 105, max: 4 },
+      { cost: 1600, damage: 530, blast: 58, interval: 80, range: 110, max: 5 },
     ],
   },
   mortar: {
@@ -118,7 +118,7 @@ export const MINE_TRIGGER = 6;
 export const SKILLS = {
   airstrike: { name: '空爆', summary: '道に爆弾が続けて落ちる', need: 30, seconds: 30, damage: 50, blast: 44, count: 5, spacing: 40, firstTicks: 20, gapTicks: 8 },
   freeze: { name: 'カチコチ波', summary: '全部の敵を止める', need: 40, seconds: 45, ticks: 180 },
-  meteor: { name: 'メテオ', summary: '広い範囲を吹き飛ばす', need: 70, seconds: 60, damage: 1600, blast: 100, ticks: 48 },
+  meteor: { name: 'メテオ', summary: '広い範囲を吹き飛ばす', need: 70, seconds: 60, damage: 2600, blast: 100, ticks: 48 },
 };
 
 // こなごな：止まった敵が、大きい爆発から受けるダメージの倍率
@@ -190,7 +190,7 @@ export const STAGES = [
     path: points([[60, -30], [60, 260], [180, 260], [180, 130], [300, 130], [300, 430], [180, 430], [180, 560]]),
     pads: padsAt([[115, 70], [240, 320], [235, 485], [240, 190], [120, 200], [120, 320], [240, 75]]),
     startCoins: 600,
-    hpRate: 6.6,
+    hpRate: 8.2,
     hpRamp: 42,
     coinRate: 0.68,
     speedRate: 1,
@@ -212,7 +212,7 @@ export const STAGES = [
     path: points([[300, -30], [300, 90], [60, 90], [60, 205], [300, 205], [300, 320], [180, 320], [180, 560]]),
     pads: padsAt([[245, 35], [240, 262], [235, 390], [120, 147], [125, 262], [230, 147], [125, 390]]),
     startCoins: 600,
-    hpRate: 30,
+    hpRate: 34,
     hpRamp: 38,
     coinRate: 0.67,
     speedRate: 1,
@@ -234,7 +234,7 @@ export const STAGES = [
     path: points([[180, -30], [180, 70], [300, 70], [300, 200], [60, 200], [60, 340], [300, 340], [300, 450], [180, 450], [180, 560]]),
     pads: padsAt([[125, 50], [235, 265], [240, 395], [240, 130], [120, 270], [125, 145], [120, 400]]),
     startCoins: 1100,
-    hpRate: 185,
+    hpRate: 300,
     hpRamp: 64,
     coinRate: 0.63,
     speedRate: 1,

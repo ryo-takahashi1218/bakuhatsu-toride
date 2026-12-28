@@ -1,4 +1,5 @@
 // 道の上の位置と、ダメージ・爆発。設置物とスキルとカードで共有する
+import { boostOf } from './endless.js';
 import { onChain, onFell } from './triggers.js';
 import { bounceShell, onCrit, onKill, onLand } from './procs.js';
 import { CARD_FALLS, CRUMBLE, ENDLESS, FIELD, LIMITS, MONSTERS, STAGES, TOWERS } from './data.js';
@@ -207,11 +208,11 @@ export function hurt(run, slot, base, dx, dy, isBlast, crumbled = false, origin 
   if (!added) onKill(run, m, plain);
   onFell(run, m, origin, added, extra, dx, dy);
   if (perks.shatter > 0 && m.slow > 0) {
-    addFall(run, CHAIN_DELAY_TICKS, m.x, m.y, perks.shatter * run.effects.damageScale, perks.shatterBlast * run.effects.blastScale, 'card');
+    addFall(run, CHAIN_DELAY_TICKS, m.x, m.y, perks.shatter * run.effects.damageScale * boostOf(run), perks.shatterBlast * run.effects.blastScale, 'card');
   }
   if (perks.starChance > 0 && run.procRng() < perks.starChance * worth) {
     const x = Math.max(0, Math.min(FIELD.w, m.x));
-    if (addFall(run, perks.starTicks, x, m.y, perks.starDamage * run.effects.damageScale, perks.starBlast * run.effects.blastScale, 'card')) {
+    if (addFall(run, perks.starTicks, x, m.y, perks.starDamage * run.effects.damageScale * boostOf(run), perks.starBlast * run.effects.blastScale, 'card')) {
       run.events.push({ type: 'meteorDrop', x, y: m.y, ticks: perks.starTicks });
     }
   }

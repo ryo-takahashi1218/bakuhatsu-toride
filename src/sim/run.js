@@ -279,7 +279,7 @@ function startWaveIfDue(run) {
       run.clean += 1;
       run.cleanPay += pay;
     }
-    run.fort.hp = Math.min(run.fort.maxHp, run.fort.hp + run.effects.regen);
+    run.fort.hp = Math.min(run.fort.maxHp, run.fort.hp + run.effects.regen + Math.round(run.fort.maxHp * run.effects.regenShare));
   }
   run.leaked = false;
   startRush(run);

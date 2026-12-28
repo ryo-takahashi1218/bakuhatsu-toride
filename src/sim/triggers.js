@@ -102,9 +102,9 @@ export function giveCoins(run, x, y, amount) {
 
 // 砦の HP が 0 になったとき、立ち直れたら true
 export function standUp(run) {
-  if (run.effects.standHp === 0 || run.triggers.stood) return false;
+  if (run.effects.standShare === 0 || run.triggers.stood) return false;
   run.triggers.stood = true;
-  run.fort.hp = run.effects.standHp;
+  run.fort.hp = Math.round(run.fort.maxHp * run.effects.standShare);
   run.events.push({ type: 'stand', x: FORT.x, y: FORT.y });
   return true;
 }
