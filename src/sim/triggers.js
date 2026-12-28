@@ -1,18 +1,18 @@
 // 節のうち、倒した数・ウェーブ・砦に着かれたとき・決まった秒ごとに起きるもの
 import { AIM_MIN_Y, FORT, SKILLS, TICKS_PER_SECOND, TOWERS } from './data.js';
-import { ROUTES, blast, chill, densest, fill, hurt, place } from './combat.js';
+import { ROUTES, blast, chill, dragDown, densest, fill, hurt, place } from './combat.js';
 import { skillScaleOf } from './endless.js';
 import { addBlast, addOne, floatStorm } from './procs.js';
 import { flyTo, fireLine, frontOf, nearest } from './towers.js';
 
 // 1 体が押し引きされる距離の合計。これを超えると動かないので、敵は必ず進む
-const SHOVE_TOTAL = 80;
+const SHOVE_TOTAL = 120;
 const CHAIN_SHOW = { every: 10, r: 80, ticks: 24 };
 const ECHO_KILLS = 120;
 const GOLD_KILLS = 50;
 const REVENGE = { r: 110, rest: TICKS_PER_SECOND };
-const MUD = { r: 110, every: 12 };
-const SAVE = { r: 160, rest: 20 * TICKS_PER_SECOND };
+const MUD = { r: 150, every: 12 };
+const SAVE = { r: 160, rest: 12 * TICKS_PER_SECOND };
 const SPLIT_SHOT = { reach: 60, perTick: 2 };
 const ORB = { r: 22, speed: 4, far: 300, slow: 0.5, ticks: 60 };
 const NET = { reach: 180, width: 24, every: TICKS_PER_SECOND };
@@ -133,7 +133,7 @@ export function onWaveStart(run) {
 // 動けるようになったとき。cold は、カチコチ波で止まっていたとき
 export function onThaw(run, m, cold) {
   if (cold) {
-    if (run.effects.thawSeconds > 0) chill(m, 0.4, Math.round(run.effects.thawSeconds * TICKS_PER_SECOND));
+    if (run.effects.thawSeconds > 0) dragDown(m, 0.4, Math.round(run.effects.thawSeconds * TICKS_PER_SECOND));
     if (run.effects.glacier > 0) shove(run, m, -run.effects.glacier);
   }
   if (run.effects.thawBurst === 0) return;
@@ -285,7 +285,7 @@ export function chargeAll(run, amount) {
 
 export function updateTriggers(run) {
   if (run.effects.mud > 0 && run.tick % MUD.every === 0) {
-    for (const m of run.monsters) if (within(m, FORT.x, FORT.y, MUD.r)) chill(m, run.effects.mud, MUD.every + 2);
+    for (const m of run.monsters) if (within(m, FORT.x, FORT.y, MUD.r)) dragDown(m, run.effects.mud, MUD.every + 2);
   }
   openWave(run);
   thunder(run);

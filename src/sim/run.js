@@ -62,7 +62,7 @@ export function createRun(stageIndex, seed, research = {}, options = {}) {
     pendingChildren: [],
     monsters: Array.from({ length: LIMITS.monsters }, () => ({
       alive: false, id: 0, wave: 0, kind: '', x: 0, y: 0, r: 0, hp: 0, maxHp: 0, dirX: 0, dirY: 1,
-      staggered: false, charging: false, dashing: false, frozen: false, slow: 0, slowTicks: 0, freezeTicks: 0, frostRest: 0, knocks: 0, knockRest: 0, markTicks: 0, iced: 0, locks: 0, cold: false, cracks: 0, chills: 0, shoved: 0, orb: 0,
+      staggered: false, charging: false, dashing: false, frozen: false, slow: 0, slowTicks: 0, drag: 0, dragTicks: 0, freezeTicks: 0, frostRest: 0, knocks: 0, knockRest: 0, markTicks: 0, iced: 0, locks: 0, cold: false, cracks: 0, chills: 0, shoved: 0, orb: 0,
       progress: 0, lane: 0, knockTicks: 0, knockStep: 0, cycleTick: 0,
     })),
     towers: stage.pads.map(() => null),
@@ -205,6 +205,8 @@ export function spawnMonster(run, kind, progress = 0, fromSlot = -1, wave = run.
   m.frozen = false;
   m.slow = 0;
   m.slowTicks = 0;
+  m.drag = 0;
+  m.dragTicks = 0;
   m.freezeTicks = 0;
   m.knocks = 0;
   m.locks = 0;
@@ -318,7 +320,7 @@ function moveMonsters(run) {
     if (!m.alive) continue;
     run.crowd += 1;
     const type = MONSTERS[m.kind];
-    if (run.rush > 0) m.freezeTicks = m.slowTicks = m.slow = m.knockTicks = 0;
+    if (run.rush > 0) m.freezeTicks = m.slowTicks = m.slow = m.dragTicks = m.drag = m.knockTicks = 0;
     m.frozen = m.freezeTicks > 0;
     if (m.frozen && --m.freezeTicks === 0) {
       onThaw(run, m, m.cold);
@@ -328,6 +330,7 @@ function moveMonsters(run) {
     if (m.knockRest > 0) m.knockRest -= 1;
     if (m.markTicks > 0) m.markTicks -= 1;
     if (m.slowTicks > 0 && --m.slowTicks === 0) m.slow = 0;
+    if (m.dragTicks > 0 && --m.dragTicks === 0) m.drag = 0;
     if (m.knockTicks > 0) {
       m.knockTicks -= 1;
       m.progress = Math.max(0, m.progress - m.knockStep);
@@ -339,7 +342,7 @@ function moveMonsters(run) {
         m.dashing = !m.charging;
         m.cycleTick += 1;
       }
-      if (!m.charging) m.progress += (run.stage.speedRate * type.speed * (1 - m.slow)) / TICKS_PER_SECOND;
+      if (!m.charging) m.progress += (run.stage.speedRate * type.speed * (1 - m.slow) * (1 - m.drag)) / TICKS_PER_SECOND;
     }
     place(route, m);
     if (m.progress < route.total) continue;

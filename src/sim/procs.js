@@ -1,6 +1,6 @@
 // 節が足す爆発・残り火・雪。敵を押さず、ほかの節も起こさない（誘爆だけは起きる）
 import { AIM_MIN_Y, FORT, LIMITS, TICKS_PER_SECOND } from './data.js';
-import { ROUTES, blast, chill, hurt, leadOf, place } from './combat.js';
+import { ROUTES, blast, chill, dragDown, hurt, leadOf, place } from './combat.js';
 import { burstShrapnel } from './towers.js';
 import { burnTrail, drop, pushBack, shardRain, stormCloud } from './triggers.js';
 
@@ -296,7 +296,7 @@ function chillNear(run) {
   for (let pad = 0; pad < run.towers.length; pad++) {
     if (run.towers[pad]?.type !== 'frost') continue;
     const { x, y } = run.stage.pads[pad];
-    for (const m of run.monsters) if (m.alive && (m.x - x) ** 2 + (m.y - y) ** 2 <= AURA.r ** 2) chill(m, run.effects.aura, AURA.every + 2);
+    for (const m of run.monsters) if (m.alive && (m.x - x) ** 2 + (m.y - y) ** 2 <= AURA.r ** 2) dragDown(m, run.effects.aura, AURA.every + 2);
   }
 }
 

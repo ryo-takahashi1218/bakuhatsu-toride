@@ -34,6 +34,16 @@ export function chill(m, slow, ticks) {
   m.slowTicks = Math.max(m.slowTicks, ticks);
 }
 
+// もっと強く冷えている敵には、足取りの重さとして重ねる。冷えに隠れて効かなくならないようにする
+export function dragDown(m, slow, ticks) {
+  if (slow >= m.slow) {
+    chill(m, slow, ticks);
+    return;
+  }
+  m.drag = Math.max(m.drag, slow);
+  m.dragTicks = Math.max(m.dragTicks, ticks);
+}
+
 // 予備の節があると、2 回分までためておける
 export function fill(skill, amount) {
   skill.charge = Math.min(skill.need * skill.stock, skill.charge + amount);
@@ -65,8 +75,11 @@ export function leadOf(run, m, ticks, ticksPerSecond) {
   const { speed, chargeTicks, dashTicks } = MONSTERS[m.kind];
   const average = chargeTicks ? (speed * dashTicks) / (chargeTicks + dashTicks) : speed;
   // 移動より前に残り tick が減るので、遅いままなのは slowTicks - 1 回目の移動まで
-  const slowed = Math.max(0, Math.min(ticks, m.slowTicks - 1) - m.freezeTicks);
-  lead.progress = m.progress + (average * run.stage.speedRate * (moving - m.slow * slowed)) / ticksPerSecond;
+  const until = (left) => Math.max(0, Math.min(ticks, left - 1) - m.freezeTicks);
+  const slowed = until(m.slowTicks);
+  const dragged = until(m.dragTicks);
+  const lost = m.slow * slowed + m.drag * dragged - m.slow * m.drag * Math.min(slowed, dragged);
+  lead.progress = m.progress + (average * run.stage.speedRate * (moving - lost)) / ticksPerSecond;
   place(ROUTES[run.stageIndex], lead);
   return lead;
 }
