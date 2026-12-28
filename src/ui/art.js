@@ -54,7 +54,7 @@ export function drawResultArt(canvas, sprites, won) {
   const x = Number(canvas.dataset.w) / 2;
   if (won) turret(ctx, sprites, 3, x, 46, UP, 1.6);
   else {
-    for (const [kind, dx, y] of [['chibirara', -46, 26], ['tokoru', 34, 24], ['barara', -20, 38], ['shuba', 52, 40], ['tokoru', 6, 34]]) monster(ctx, sprites, kind, x + dx, y, 1.2);
+    for (const [kind, dx, y] of [['chibirara', -8, 16], ['tokoru', 20, 22], ['barara', -17, 38], ['tokoru', 9, 46]]) monster(ctx, sprites, kind, x + dx, y, 1);
   }
 }
 

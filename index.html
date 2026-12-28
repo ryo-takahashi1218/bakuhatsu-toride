@@ -31,6 +31,7 @@
       <span>砦 <b data-testid="hud-fort"></b></span>
       <span>ウェーブ <b data-testid="hud-wave"></b></span>
       <span>コイン <b data-testid="hud-coins"></b></span>
+      <button type="button" id="pause-open" data-testid="pause-open" aria-label="一時停止"></button>
     </header>
     <div id="field-area">
       <canvas id="field"></canvas>
@@ -46,6 +47,19 @@
       <h2>カードを 1 枚選ぶ</h2>
       <div id="card-list"></div>
     </div>
+    <dialog id="pause" aria-label="一時停止">
+      <h2>一時停止</h2>
+      <button type="button" class="primary" data-testid="pause-resume">つづける</button>
+      <div class="toggles">
+        <button type="button" class="calm-toggle" data-testid="pause-calm"></button>
+        <button type="button" class="sound-toggle" data-testid="pause-sound"></button>
+      </div>
+      <div class="pause-end">
+        <button type="button" data-testid="pause-quit"></button>
+        <p>ここまでの分は持ち帰れる</p>
+        <ul id="pause-gains"></ul>
+      </div>
+    </dialog>
   </section>
 
   <section id="base-screen" class="screen" hidden>

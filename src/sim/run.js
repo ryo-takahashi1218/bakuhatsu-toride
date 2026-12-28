@@ -145,6 +145,11 @@ export function step(run, input) {
   return run.events;
 }
 
+// 途中でやめたときも、負けと同じく、そこまでの分を持ち帰る
+export function giveUp(run) {
+  if (!run.ended) end(run, false);
+}
+
 const typeToBuild = (run, buildType) => (run.unlockedTowers.includes(buildType) ? buildType : 'missile');
 
 export function padAction(run, padIndex, buildType = 'missile') {

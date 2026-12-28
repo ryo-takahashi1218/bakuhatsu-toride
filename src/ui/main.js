@@ -1,13 +1,14 @@
 import { FIELD, LIMITS, STAGES, TICKS_PER_SECOND } from '../sim/data.js';
-import { createRun, earningsOf, padAction, resultOf, step } from '../sim/run.js';
+import { createRun, earningsOf, giveUp, padAction, resultOf, step } from '../sim/run.js';
 import { createBaseScreen } from './base.js';
 import { drawTitleArt } from './art.js';
 import { createCardsView } from './cards-view.js';
 import { createExtra } from './fx-unlocks.js';
-import { advanceFx, createFx, fxStats, gamePace, takeCoinArrivals, trailMissile } from './fx.js';
+import { advanceFx, createFx, fxStats, gamePace, setCalm, takeCoinArrivals, trailMissile } from './fx.js';
 import { createRenderer } from './render.js';
 import { adopt, watchSprites } from './recover.js';
 import { createGuide } from './guide.js';
+import { createPause } from './pause.js';
 import { buyableUnlocks, recordResult } from './progress.js';
 import { formatAmount } from './number.js';
 import { loadSave, replaceSave, SAVE_KEY, writeSave } from './save.js';
@@ -103,7 +104,17 @@ const guide = createGuide({
 });
 const base = createBaseScreen({ sprites, save, persist, onSortie: startRun });
 const calmButtons = document.querySelectorAll('.calm-toggle');
-const soundButton = testId('title-sound');
+const soundButtons = document.querySelectorAll('.sound-toggle');
+const pause = createPause({
+  sprites,
+  earned: () => earningsOf(game.run),
+  canOpen: () => Boolean(game.run) && !game.run.ended,
+  onQuit: () => {
+    giveUp(game.run);
+    settle(game.run);
+    showBase('result', { ...finished, quit: true });
+  },
+});
 
 const taps = [];
 const tapInput = { tapPad: -1 };
@@ -150,11 +161,14 @@ function showCalm() {
   }
   // 「あり」のままでも、URL や端末の設定で止めていることがある
   guide.setCalm(calmParam || save.calm);
+  if (fx) setCalm(fx, isCalm());
 }
 
 function showSound() {
-  soundButton.textContent = save.muted ? '音：なし' : '音：あり';
-  soundButton.setAttribute('aria-pressed', Boolean(save.muted));
+  for (const button of soundButtons) {
+    button.textContent = save.muted ? '音：なし' : '音：あり';
+    button.setAttribute('aria-pressed', Boolean(save.muted));
+  }
 }
 
 function updateHud() {
@@ -313,7 +327,7 @@ function progress(elapsedMs) {
 function frame(now) {
   const elapsedMs = Math.max(0, Math.min(now - lastTime, MAX_FRAME_MS));
   lastTime = now;
-  if (game.run && !paused) progress(elapsedMs);
+  if (game.run && !paused && !pause.isOpen()) progress(elapsedMs);
   requestAnimationFrame(frame);
 }
 
@@ -345,18 +359,24 @@ for (const button of calmButtons) {
     showCalm();
   });
 }
-soundButton.addEventListener('click', () => {
-  if (save.muted) delete save.muted;
-  else save.muted = true;
-  persist();
-  showSound();
-  sound.unlock();
-});
+for (const button of soundButtons) {
+  button.addEventListener('click', () => {
+    if (save.muted) delete save.muted;
+    else save.muted = true;
+    persist();
+    showSound();
+    sound.unlock();
+  });
+}
 // iOS の Safari は pointerdown を操作と数えないので、指を離したときにも呼ぶ
 for (const type of ['pointerdown', 'pointerup', 'touchend', 'click', 'keydown']) {
   document.addEventListener(type, () => sound.unlock(), true);
 }
-document.addEventListener('visibilitychange', () => sound.setVisible(document.visibilityState === 'visible'));
+document.addEventListener('visibilitychange', () => {
+  const visible = document.visibilityState === 'visible';
+  sound.setVisible(visible);
+  if (!visible) pause.open();
+});
 // 古いタブの操作で、他のタブの進み具合を上書きしないようにする
 window.addEventListener('storage', ({ key }) => {
   if (key !== SAVE_KEY) return;

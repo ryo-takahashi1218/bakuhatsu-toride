@@ -49,6 +49,7 @@ export function createTray({ root, sprites, onSelect, onSkill }) {
       made.button.addEventListener('click', () => onSkill(id));
       return { ...made, percent: -1, ready: false, spare: false };
     });
+    root.classList.toggle('four', towers.length === 4);
     towerRoot.hidden = towers.length === 0;
     skillRoot.hidden = skills.length === 0;
     root.hidden = towers.length === 0 && skills.length === 0;
