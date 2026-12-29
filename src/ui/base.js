@@ -20,7 +20,7 @@ const KIND_NAMES = { tower: '設置物', skill: 'スキル', combo: '合わせ�
 const testId = (id) => document.querySelector(`[data-testid="${id}"]`);
 
 // 研究とステージの選択の画面。防衛のあとは、上に結果を出す
-export function createBaseScreen({ sprites, save, persist, onSortie }) {
+export function createBaseScreen({ sprites, save, persist, onSortie, onSound }) {
   const root = document.getElementById('base-screen');
   const panel = document.getElementById('result-panel');
   const art = document.getElementById('result-art');
@@ -60,6 +60,7 @@ export function createBaseScreen({ sprites, save, persist, onSortie }) {
     onBuy: (item) => {
       persist();
       render();
+      onSound(item.kind === 'boost' ? 'buy' : 'unlock');
       if (item.kind !== 'boost') showPop(item);
     },
   });
@@ -82,6 +83,7 @@ export function createBaseScreen({ sprites, save, persist, onSortie }) {
   function showNews(items = []) {
     news.hidden = items.length === 0;
     if (news.hidden) return;
+    onSound('unlock');
     const kinds = [...new Set(items.map(({ kind }) => KIND_NAMES[kind]))];
     news.querySelector('span').textContent = `新しい${kinds.join('・')}が解放できます`;
     news.classList.toggle('many', items.length > 1);

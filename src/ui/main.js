@@ -108,7 +108,7 @@ const guide = createGuide({
   save,
   persist,
 });
-const base = createBaseScreen({ sprites, save, persist, onSortie: startRun });
+const base = createBaseScreen({ sprites, save, persist, onSortie: startRun, onSound: (type) => sound.events([{ type }]) });
 const calmButtons = document.querySelectorAll('.calm-toggle');
 const soundButtons = document.querySelectorAll('.sound-toggle');
 const pause = createPause({
