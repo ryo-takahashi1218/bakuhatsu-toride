@@ -15,7 +15,7 @@ import {
 } from './data.js';
 import { createPerks, drawOffer, takeCard } from './cards.js';
 import { ROUTES, end, explodeChains, landFalls, place } from './combat.js';
-import { BOOST, groupsOf, hpScaleOf, leakOf, payOf, startCoinsOf, startRush } from './endless.js';
+import { BOOST, GOAL_SCALE, groupsOf, hpScaleOf, leakOf, payOf, startCoinsOf, startRush } from './endless.js';
 import { createProcs, updateProcs } from './procs.js';
 import { createTriggers, onLeak, onThaw, onWaveStart, standUp, updateTriggers } from './triggers.js';
 import { TOP, ownedIds, researchEffects } from './research.js';
@@ -53,6 +53,7 @@ export function createRun(stageIndex, seed, research = {}, options = {}) {
     firstWave: from,
     wave: from,
     waves: stage.endless ? Infinity : stage.waves.length,
+    goal: stage.endless ? options.goal ?? Infinity : Infinity,
     wavesStarted: from,
     rush: 0,
     rushScale: 1,
@@ -167,8 +168,8 @@ export function padAction(run, padIndex, buildType = 'missile') {
 }
 
 // 防衛の途中でも、そこまでにもらえた量を返す。最後のウェーブの分はクリアで足す
-export function earningsOf({ stage, effects: { gain, meteorCores }, dealt, killed, heldPay, cleanPay, leaked, won, rush, triggers }) {
-  const bonus = won || rush > 0 ? gain.win : 1;
+export function earningsOf({ stage, effects: { gain, meteorCores }, dealt, killed, heldPay, cleanPay, leaked, won, rush, triggers, wave, goal }) {
+  const bonus = (won || rush > 0 ? gain.win : 1) * (wave + 1 >= goal ? GOAL_SCALE : 1);
   const cores = Math.min(TOP, Math.floor(Math.sqrt(dealt) * stage.coreRate * gain.cores * bonus * (1 + meteorCores * Math.min(METEOR_CORES, triggers.meteors))));
   return {
     cores: killed > 0 ? Math.max(MIN_CORES, cores) : cores,

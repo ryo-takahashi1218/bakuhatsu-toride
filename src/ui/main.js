@@ -1,4 +1,5 @@
 import { FIELD, LIMITS, STAGES, TICKS_PER_SECOND } from '../sim/data.js';
+import { GOAL_SCALE, goalOf } from '../sim/endless.js';
 import { createRun, earningsOf, giveUp, padAction, resultOf, step } from '../sim/run.js';
 import { createBaseScreen } from './base.js';
 import { drawTitleArt } from './art.js';
@@ -132,6 +133,7 @@ let endedMs = 0;
 let fx = null;
 let coinBump = null;
 let recordTimer = 0;
+let goalShown = false;
 let finished = null;
 
 const game = {
@@ -181,7 +183,18 @@ function showSound() {
 function showRecord() {
   if (hudWave.classList.contains('new-record')) return;
   hudWave.classList.add('new-record');
-  recordBanner.textContent = `記録更新！\n${save.best} ウェーブを超えた`;
+  announce(`記録更新！\n${save.best} ウェーブを超えた`);
+}
+
+function showGoal() {
+  if (goalShown) return;
+  goalShown = true;
+  announce(`ウェーブ ${game.run.goal} 到達！\nもらえる量 ${GOAL_SCALE} 倍`);
+}
+
+function announce(text) {
+  hideRecord();
+  recordBanner.textContent = text;
   recordBanner.hidden = false;
   recordTimer = setTimeout(hideRecord, RECORD_MS);
   sound.events([{ type: 'record' }]);
@@ -202,6 +215,7 @@ function updateHud() {
     shown.wave = wave;
     hudWave.textContent = waves === Infinity ? wave + 1 : `${wave + 1}/${waves}`;
     if (waves === Infinity && save.best > 0 && wave + 1 > save.best) showRecord();
+    if (wave + 1 >= game.run.goal) showGoal();
   }
   if (shown.coins !== coins) {
     shown.coins = coins;
@@ -286,7 +300,7 @@ function redraw() {
 
 function startRun(stageIndex, from) {
   const seed = fixedSeed ?? Math.floor(Math.random() * SEED_RANGE);
-  game.run = createRun(stageIndex, seed, save.research, { cards: save.played, from });
+  game.run = createRun(stageIndex, seed, save.research, { cards: save.played, from, goal: goalOf(save.best) });
   const { stage } = game.run;
   sprites.background = backgroundOf(stage);
   fx = createFx({
@@ -305,6 +319,7 @@ function startRun(stageIndex, from) {
   endedMs = 0;
   shown.fort = shown.wave = shown.coins = null;
   hideRecord();
+  goalShown = false;
   hudWave.classList.remove('new-record');
   guide.start();
   showScreen('run');

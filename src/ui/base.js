@@ -1,5 +1,5 @@
 import { CURRENCIES, STAGES, stageOf } from '../sim/data.js';
-import { START_STEP, deepStart, deepestOf } from '../sim/endless.js';
+import { GOAL_SCALE, START_STEP, deepStart, deepestOf, goalOf } from '../sim/endless.js';
 import { drawResultArt, iconCanvas } from './art.js';
 import { formatAmount } from './number.js';
 import { lastOpenStage } from './progress.js';
@@ -95,7 +95,8 @@ export function createBaseScreen({ sprites, save, persist, onSortie }) {
   }
 
   const startWave = testId('start-wave');
-  const startLabel = startWave.querySelector('span');
+  const startLabel = startWave.querySelector('b');
+  const goalLabel = startWave.querySelector('small');
   const [earlier, later] = startWave.querySelectorAll('button');
   for (const [button, step] of [[earlier, -START_STEP], [later, START_STEP]]) {
     button.addEventListener('click', () => {
@@ -134,12 +135,13 @@ export function createBaseScreen({ sprites, save, persist, onSortie }) {
       button.setAttribute('aria-pressed', index === selected);
     });
     const { name, endless } = stageOf(selected);
-    stageName.textContent = endless ? `無限モード：どこまで進めるか挑戦` : `ステージ ${selected + 1}：${name}`;
+    stageName.textContent = endless ? `無限モード：ウェーブ ${goalOf(save.best)} に届くと、もらえる量 ${GOAL_SCALE} 倍` : `ステージ ${selected + 1}：${name}`;
     const deepest = deepestOf(save);
     startWave.hidden = !endless || deepest === 0;
     stageName.hidden = !startWave.hidden;
     from = Math.max(0, Math.min(deepest, from));
     startLabel.textContent = `ウェーブ ${from + 1} から`;
+    goalLabel.textContent = `${goalOf(save.best)} に届くと、もらえる量 ${GOAL_SCALE} 倍`;
     earlier.disabled = locked || from === 0;
     later.disabled = locked || from === deepest;
     sortie.textContent = sortieLabel();

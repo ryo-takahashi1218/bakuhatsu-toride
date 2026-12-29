@@ -1,5 +1,5 @@
 import { CURRENCIES, STAGES } from './data.js';
-import { nextStart } from './endless.js';
+import { goalOf, nextStart } from './endless.js';
 import { RESEARCH, WIDE, researchCost, researchUnlocked } from './research.js';
 import { createRng } from './rng.js';
 import { createRun, padAction, resultOf, step } from './run.js';
@@ -99,7 +99,7 @@ export function playEndless(seed, research, times, inputOf = evenInput) {
   let start = 0;
   for (let i = 0; i < times; i++) {
     const from = start;
-    const result = playRun(STAGES.length, Math.floor(nextSeed() * SEED_RANGE), inputOf, owned, { cards: true, from });
+    const result = playRun(STAGES.length, Math.floor(nextSeed() * SEED_RANGE), inputOf, owned, { cards: true, from, goal: goalOf(best) });
     start = nextStart({ best, start }, result);
     best = Math.max(best, result.wave + 1);
     for (const { id } of CURRENCIES) purse[id] += result[id];

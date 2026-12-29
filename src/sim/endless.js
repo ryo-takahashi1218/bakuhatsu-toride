@@ -69,6 +69,11 @@ export const recordFromOld = (best) => (best <= PLAIN_WAVES ? best : PLAIN_WAVES
 // 最高記録から、始められる一番深いウェーブ（0 から）を決める
 export const deepStart = (best) => Math.max(0, Math.floor((best - Math.max(START_BACK, best * START_BACK_SHARE)) / START_STEP) * START_STEP);
 
+// 記録の節目。初めて届いた回は、もらえる量が全部 GOAL_SCALE 倍になる
+const GOAL_STEP = 20;
+export const GOAL_SCALE = 1.5;
+export const goalOf = (best) => (Math.floor(best / GOAL_STEP) + 1) * GOAL_STEP;
+
 // 選べる一番先。start は、前の回の結果から決めた次の始まり（nextStart）
 export const deepestOf = ({ best, start = 0 }) => Math.max(deepStart(best), start);
 
