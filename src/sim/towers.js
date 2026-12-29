@@ -447,7 +447,11 @@ export function updateMines(run) {
     onLand(run, 'mine', mine.x, mine.y, damage);
     const { magnet, rocketChance, mineAgain } = run.effects;
     if (magnet > 0) forkBolt(run, Math.max(0, mine.pad), mine, damage * magnet, [], MAGNET.targets, MAGNET.reach);
-    if (rocketChance > 0 && run.nodeRng() < rocketChance) sendRocket(run, mine.x, mine.y);
+    // 100% を超えた分は、2 本目が飛ぶ確率にする
+    if (rocketChance > 0) {
+      const rockets = Math.floor(rocketChance) + (run.nodeRng() < rocketChance % 1 ? 1 : 0);
+      for (let i = 0; i < rockets; i++) sendRocket(run, mine.x, mine.y);
+    }
     if (mineAgain > 0 && run.nodeRng() < mineAgain) {
       mine.alive = true;
       mine.born = run.tick;

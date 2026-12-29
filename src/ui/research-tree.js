@@ -4,6 +4,7 @@ import { BRANCHES, RESEARCH, WIDE, researchCost, researchUnlocked } from '../sim
 import { iconCanvas } from './art.js';
 import { formatPrice } from './number.js';
 import { buyResearch } from './progress.js';
+import { totalText } from './totals.js';
 import { layoutTree } from './tree.js';
 import { currencyIcon } from './wallet.js';
 
@@ -81,14 +82,14 @@ export function createResearchTree({ sprites, save, onBuy }) {
     info.hidden = false;
     info.textContent = isHidden(item)
       ? `ステージ ${item.needsCleared} クリアで解放：${summaryOf(item)}`
-      : `${item.name}：${summaryOf(item)}`;
+      : `${item.name}：${!isUnlock(item) && levelOf(item.id) > 0 ? totalText(item, levelOf(item.id)) : summaryOf(item)}`;
   }
 
   function buy(view) {
     if (locked || !buyResearch(save, view.item.id)) return false;
     replay(view.button, 'bought');
     if (view.line) replay(view.line, 'bought');
-    if (isUnlock(view.item)) describe(view.item);
+    describe(view.item);
     onBuy(view.item);
     return true;
   }
