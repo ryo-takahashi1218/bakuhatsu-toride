@@ -12,6 +12,9 @@ const START_BACK = 20;
 const START_BACK_SHARE = 0.25;
 const SKILL_SCALE = 3;
 export const START_STEP = 5;
+// 1 ウェーブで硬さが 1.5 倍になるので、自動で動かす幅は小さくする（docs/adr/0039）
+const AHEAD = 1;
+const BACK = 2;
 export const RUSH_TICKS = 330 * TICKS_PER_SECOND;
 const SHORT_TICKS = 180 * TICKS_PER_SECOND;
 const RUSH_SCALE = 3;
@@ -80,8 +83,8 @@ export const deepestOf = ({ best, start = 0 }) => Math.max(deepStart(best), star
 // 次に始めるウェーブ。ラッシュまで生き残ると、強くなっても記録が伸びないので先へ進め、一番先で早く負けたら手前へ戻す
 export function nextStart(before, { from, wave, ticks, quit }) {
   const best = Math.max(before.best, wave + 1);
-  if (ticks >= RUSH_TICKS) return Math.max(from + START_STEP, deepStart(best));
-  if (!quit && ticks < SHORT_TICKS && from > 0 && from >= deepestOf(before)) return from - START_STEP;
+  if (ticks >= RUSH_TICKS) return Math.max(from + AHEAD, deepStart(best));
+  if (!quit && ticks < SHORT_TICKS && from > 0 && from >= deepestOf(before)) return Math.max(0, from - BACK);
   return best > before.best ? Math.max(from, deepStart(best)) : from;
 }
 
