@@ -42,7 +42,7 @@ export const MONSTERS = {
 export const TOWERS = {
   missile: {
     name: 'ミサイル砲',
-    summary: '追いかけて爆発する',
+    summary: '追いかけて、群れごと爆発',
     levels: [
       { cost: 500, damage: 10, blast: 34, interval: 83, range: 115, tubes: 1 },
       { cost: 800, damage: 13, blast: 40, interval: 83, range: 120, tubes: 2 },
@@ -52,7 +52,7 @@ export const TOWERS = {
   // armored の敵へのダメージは armorScale 倍
   scatter: {
     name: 'バラマキ砲',
-    summary: '小さい弾を連射する',
+    summary: '大群を貫く。固い敵は苦手',
     armorScale: 0.5,
     // 弾が貫く線の、敵の半径に足す幅
     lineWidth: 4,
@@ -64,7 +64,7 @@ export const TOWERS = {
   },
   frost: {
     name: 'コオリ砲',
-    summary: '冷やして、もろくする',
+    summary: '敵を遅く、もろくする',
     // 冷えた敵が受ける全部のダメージの倍率
     chillScale: 1.8,
     volleyRadius: 0.15,
@@ -76,7 +76,7 @@ export const TOWERS = {
   },
   bolt: {
     name: 'イナズマ塔',
-    summary: '硬い敵の HP を削る',
+    summary: '飛び移って、固い敵も削る',
     armorScale: 0.5,
     levels: [
       { cost: 700, damage: 36, interval: 50, range: 105, jumps: 7, hpShare: 0.2 },
@@ -86,7 +86,7 @@ export const TOWERS = {
   },
   mine: {
     name: 'ジライ工房',
-    summary: '道に地雷を置く',
+    summary: '踏むと大爆発の地雷を置く',
     volleyRate: 0.2,
     levels: [
       { cost: 600, damage: 305, blast: 44, interval: 95, range: 100, max: 3 },
@@ -96,7 +96,7 @@ export const TOWERS = {
   },
   mortar: {
     name: 'オオヅツ',
-    summary: '遠くへ大爆発を撃つ',
+    summary: '遠くの群れへ大爆発',
     volleyRate: 0.5,
     levels: [
       { cost: 900, damage: 300, blast: 60, interval: 150, range: 230, flight: 60 },

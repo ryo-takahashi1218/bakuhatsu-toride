@@ -1,4 +1,4 @@
-import { FIELD, LIMITS, STAGES, TICKS_PER_SECOND } from '../sim/data.js';
+import { FIELD, LIMITS, STAGES, TICKS_PER_SECOND, TOWERS } from '../sim/data.js';
 import { GOAL_SCALE, goalOf } from '../sim/endless.js';
 import { createRun, earningsOf, giveUp, padAction, resultOf, step } from '../sim/run.js';
 import { createBaseScreen } from './base.js';
@@ -32,6 +32,7 @@ const CLEAR_RESULT_DELAY_MS = 2600;
 const COIN_BUMP_SCALE = 1.3;
 // 出してから消えるまで（style.css の pop-in と同じ長さ）
 const RECORD_MS = 2400;
+const TIP_MS = 2000;
 const COIN_BUMP_MS = 180;
 const AFTER_CARD_LOCK_MS = 350;
 const TAP_RADIUS_CSS_PX = 28;
@@ -57,6 +58,7 @@ const renderer = createRenderer(canvas, sprites);
 const hudFort = testId('hud-fort');
 const hudWave = testId('hud-wave');
 const recordBanner = testId('record');
+const towerTip = testId('tower-tip');
 const hudCoins = testId('hud-coins');
 
 const params = new URLSearchParams(location.search);
@@ -82,8 +84,9 @@ const tray = createTray({
   root: document.getElementById('tray'),
   sprites,
   // 止めている間も、押したことがすぐ画面に出るようにする
-  onSelect: () => {
+  onSelect: (id) => {
     guide.finish('tray');
+    showTowerTip(id);
     if (game.run) present();
   },
   onSkill: (id) => {
@@ -133,6 +136,7 @@ let endedMs = 0;
 let fx = null;
 let coinBump = null;
 let recordTimer = 0;
+let tipTimer = 0;
 let goalShown = false;
 let finished = null;
 
@@ -198,6 +202,21 @@ function announce(text) {
   recordBanner.hidden = false;
   recordTimer = setTimeout(hideRecord, RECORD_MS);
   sound.events([{ type: 'record' }]);
+}
+
+// 下の帯の絵だけでは何の設置物か分からないので、選んだときに名前と得意なことを出す
+function showTowerTip(id) {
+  clearTimeout(tipTimer);
+  const name = document.createElement('b');
+  name.textContent = TOWERS[id].name;
+  towerTip.replaceChildren(name, TOWERS[id].summary);
+  towerTip.hidden = false;
+  tipTimer = setTimeout(hideTowerTip, TIP_MS);
+}
+
+function hideTowerTip() {
+  clearTimeout(tipTimer);
+  towerTip.hidden = true;
 }
 
 function hideRecord() {
@@ -319,6 +338,7 @@ function startRun(stageIndex, from) {
   endedMs = 0;
   shown.fort = shown.wave = shown.coins = null;
   hideRecord();
+  hideTowerTip();
   goalShown = false;
   hudWave.classList.remove('new-record');
   guide.start();
