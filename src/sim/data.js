@@ -142,6 +142,7 @@ const padsAt = (list) => list.map(([x, y]) => ({ x, y }));
 export const STAGES = [
   {
     name: '夕暮れの野原',
+    scene: 'field',
     path: PATH,
     pads: PADS,
     startCoins: 1200,
@@ -165,6 +166,7 @@ export const STAGES = [
   },
   {
     name: '枯れ木の谷',
+    scene: 'valley',
     path: points([[290, -30], [290, 210], [70, 210], [70, 360], [290, 360], [290, 470], [180, 470], [180, 560]]),
     pads: padsAt([[235, 80], [230, 275], [235, 415], [130, 155], [125, 285], [235, 150], [120, 420]]),
     startCoins: 600,
@@ -187,6 +189,7 @@ export const STAGES = [
   },
   {
     name: '石切り場',
+    scene: 'quarry',
     path: points([[60, -30], [60, 260], [180, 260], [180, 130], [300, 130], [300, 430], [180, 430], [180, 560]]),
     pads: padsAt([[115, 70], [240, 320], [235, 485], [240, 190], [120, 200], [120, 320], [240, 75]]),
     startCoins: 600,
@@ -209,6 +212,7 @@ export const STAGES = [
   },
   {
     name: 'つづら折りの丘',
+    scene: 'hill',
     path: points([[300, -30], [300, 90], [60, 90], [60, 205], [300, 205], [300, 320], [180, 320], [180, 560]]),
     pads: padsAt([[245, 35], [240, 262], [235, 390], [120, 147], [125, 262], [230, 147], [125, 390]]),
     startCoins: 600,
@@ -231,6 +235,7 @@ export const STAGES = [
   },
   {
     name: '火口のふち',
+    scene: 'crater',
     path: points([[180, -30], [180, 70], [300, 70], [300, 200], [60, 200], [60, 340], [300, 340], [300, 450], [180, 450], [180, 560]]),
     pads: padsAt([[125, 50], [235, 265], [240, 395], [240, 130], [120, 270], [125, 145], [120, 400]]),
     startCoins: 1100,
@@ -277,7 +282,7 @@ for (const stage of STAGES) {
 }
 
 // 無限モード。最後のステージと同じ地図で、負けるまで続く。番号は最後のステージの次
-export const ENDLESS = { ...STAGES.at(-1), name: '終わらない火口', endless: true, coreRate: STAGES.at(-1).coreRate / 3 };
+export const ENDLESS = { ...STAGES.at(-1), name: '終わらない火口', scene: 'abyss', endless: true, coreRate: STAGES.at(-1).coreRate / 3 };
 export const stageOf = (index) => STAGES[index] ?? ENDLESS;
 
 export const CURRENCIES = [

@@ -51,7 +51,7 @@ function backgroundOf(stage) {
   backgroundStage = stage;
   // iOS の Safari は、大きさを 0 にすると回収を待たずに手放す
   sprites.background.canvas.width = 0;
-  return createStageBackground({ field: FIELD, path: stage.path, pads: stage.pads });
+  return createStageBackground({ field: FIELD, path: stage.path, pads: stage.pads, scene: stage.scene });
 }
 const renderer = createRenderer(canvas, sprites);
 const hudFort = testId('hud-fort');
@@ -431,8 +431,8 @@ drawTitleArt(document.getElementById('title-art'), sprites);
 
 // 絵だけを作り直す。防衛の進みと保存には触らない
 function rebakeSprites() {
-  const { path, pads } = backgroundStage;
-  const fresh = createSprites({ field: FIELD, path, pads });
+  const { path, pads, scene } = backgroundStage;
+  const fresh = createSprites({ field: FIELD, path, pads, scene });
   fresh.unlocks = createUnlockSprites();
   fresh.cards = createCardIcons();
   adopt(sprites, fresh);

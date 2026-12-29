@@ -527,7 +527,82 @@ function drawBush(ctx, random) {
   }
 }
 
-export function createStageBackground({ field, path, pads, scale = DEFAULT_SCALE }) {
+function drawDryGrass(ctx, random) {
+  ctx.scale(1.3, 1.25);
+  const color = ['#8a7448', '#75623e'][Math.floor(random() * 2)];
+  for (let i = -2; i <= 2; i++) strokeLine(ctx, [[i * 1.5, 2], [i * 3, -6 - random() * 4]], color, 1.2);
+}
+
+function drawDeadTree(ctx, random) {
+  const size = 0.85 + random() * 0.4;
+  ctx.scale(random() < 0.5 ? size : -size, size);
+  fillShape(ctx, ellipsePath(3, 9, 11, 3.5), 'rgba(8,10,14,0.42)');
+  const limbs = [[[0, 9], [-1, 0], [1, -12]], [[-0.5, 1], [-8, -7], [-9, -13]], [[0, -3], [7, -9], [11, -9]], [[0.5, -8], [-4, -15]]];
+  for (const limb of limbs) strokeLine(ctx, limb, COLOR.outline, 6);
+  for (const limb of limbs) strokeLine(ctx, limb, '#7a6250', 3.2);
+}
+
+function drawBlocks(ctx, random) {
+  const size = 7 + random() * 3;
+  fillShape(ctx, ellipsePath(2, size * 0.7, size * 1.7, size * 0.5), 'rgba(8,12,18,0.42)');
+  const block = (x, y, w, h) => toon(ctx, boxPath(x, y, w, h, 1.5), '#66707f', { depth: 2.4, light: 0.3, line: THIN_LINE });
+  block(-size * 1.4, -size * 0.3, size * 1.5, size);
+  block(size * 0.2, -size * 0.1, size * 1.1, size * 0.8);
+  if (random() < 0.6) block(-size * 0.8, -size * 1.1, size * 1.2, size * 0.8);
+}
+
+function drawHeather(ctx, random) {
+  ctx.scale(1.3, 1.3);
+  const color = ['#8a6aa8', '#a0749c', '#6f78b0'][Math.floor(random() * 3)];
+  for (const [x, top] of [[-3, -5], [0, -8], [3, -6]]) {
+    strokeLine(ctx, [[x * 0.4, 3], [x, top]], '#566a4a', 1.2);
+    for (let i = 0; i < 3; i++) fillShape(ctx, ellipsePath(x * (1 - i * 0.12), top + i * 2, 1.5, 1.3), color);
+  }
+}
+
+function drawPine(ctx, random) {
+  const size = 0.85 + random() * 0.35;
+  ctx.scale(size, size);
+  fillShape(ctx, ellipsePath(3, 9, 10, 3.5), 'rgba(8,10,20,0.42)');
+  strokeLine(ctx, [[0, 9], [0, 3]], '#4d3a3a', 3.5);
+  for (const [y, half] of [[5, 10], [-2, 8], [-8, 5.5]]) toon(ctx, polygonPath([[-half, y], [0, y - 10], [half, y]]), '#3e5a5c', { depth: 2.4, light: 0.25, line: THIN_LINE });
+}
+
+function drawBurntRock(ctx, random) {
+  const size = 8 + random() * 5;
+  fillShape(ctx, ellipsePath(2, size * 0.55, size * 1.3, size * 0.45), 'rgba(8,6,12,0.45)');
+  toon(ctx, polygonPath([[-size * 1.1, size * 0.5], [-size * 0.8, -size * 0.4], [-size * 0.2, -size], [size * 0.5, -size * 0.7], [size * 1.1, size * 0.5]]), '#54424c', { depth: 3, light: 0.22, line: THIN_LINE });
+}
+
+function drawLavaCrack(ctx, random) {
+  ctx.rotate(random() * Math.PI);
+  const points = [[-13, 0], [-6, -3 + random() * 3], [-1, 2], [5, -2 - random() * 2], [12, 1]];
+  strokeLine(ctx, points, '#1c1016', 6);
+  strokeLine(ctx, points, '#8f3420', 3.2);
+  strokeLine(ctx, points.slice(1, 4), '#c9642c', 1.4);
+}
+
+function drawDarkCrystal(ctx, random) {
+  const size = 0.9 + random() * 0.4;
+  ctx.scale(size, size);
+  fillShape(ctx, ellipsePath(2, 6, 10, 3.5), 'rgba(8,6,18,0.45)');
+  for (const [x, top, half] of [[-5, -5, 3], [5, -3, 3], [0, -11, 4]]) {
+    toon(ctx, polygonPath([[x - half, 6], [x - half, top + 4], [x, top], [x + half, top + 4], [x + half, 6]]), '#6a56a0', { depth: 2, light: 0.35, line: THIN_LINE });
+  }
+}
+
+// 場面ごとの色と飾り。big は場所を広く取り、残りは small・pebble・extra で分け合う
+const SCENES = {
+  field: { sky: '#2b4b47', ground: COLOR.ground, low: '#17302f', spots: ['#2f5f52', '#142b2d'], path: COLOR.path, rim: COLOR.pathLight, dark: COLOR.pathDark, grit: ['#46382f', '#806a58'], big: drawBush, small: drawGrass, pebble: drawStone, extra: drawFlower },
+  valley: { sky: '#514530', ground: '#3f3626', low: '#2a2320', spots: ['#5a4b32', '#2b2420'], path: '#665648', rim: '#9a8064', dark: '#1f1a18', grit: ['#4c3f35', '#8a7562'], big: drawDeadTree, small: drawDryGrass, pebble: drawStone, extra: drawDryGrass },
+  quarry: { sky: '#3d4858', ground: '#2c3645', low: '#1e2532', spots: ['#465468', '#1f2734'], path: '#5f5a5c', rim: '#8f8b8c', dark: '#161b26', grit: ['#48444a', '#85807f'], big: drawBlocks, small: drawStone, pebble: drawStone, extra: drawGrass },
+  hill: { sky: '#47406a', ground: '#332f4e', low: '#221f38', spots: ['#4b4470', '#262240'], path: '#5c4c4c', rim: '#8d7474', dark: '#1a172c', grit: ['#483a3e', '#806c6a'], big: drawPine, small: drawHeather, pebble: drawStone, extra: drawHeather },
+  crater: { sky: '#4a2c2c', ground: '#372126', low: '#24161e', spots: ['#52302e', '#23151c'], path: '#54474c', rim: '#877078', dark: '#170e14', grit: ['#3d3238', '#776469'], big: drawBurntRock, small: drawLavaCrack, pebble: drawStone, extra: drawBurntRock },
+  abyss: { sky: '#2f2350', ground: '#211a3a', low: '#150f26', spots: ['#3a2b60', '#140f24'], path: '#4e465c', rim: '#7e7296', dark: '#0e0a1a', grit: ['#393246', '#6d6480'], big: drawDarkCrystal, small: drawLavaCrack, pebble: drawBurntRock, extra: drawDarkCrystal },
+};
+
+export function createStageBackground({ field, path, pads, scene = 'field', scale = DEFAULT_SCALE }) {
+  const look = SCENES[scene];
   const random = createRandom(BACKGROUND_SEED);
   const canvas = document.createElement('canvas');
   canvas.width = Math.ceil(field.w * scale);
@@ -536,9 +611,9 @@ export function createStageBackground({ field, path, pads, scale = DEFAULT_SCALE
   ctx.scale(scale, scale);
 
   const dusk = ctx.createLinearGradient(0, 0, field.w * 0.4, field.h);
-  dusk.addColorStop(0, '#2b4b47');
-  dusk.addColorStop(0.45, COLOR.ground);
-  dusk.addColorStop(1, '#17302f');
+  dusk.addColorStop(0, look.sky);
+  dusk.addColorStop(0.45, look.ground);
+  dusk.addColorStop(1, look.low);
   ctx.fillStyle = dusk;
   ctx.fillRect(0, 0, field.w, field.h);
   for (let i = 0; i < 46; i++) {
@@ -546,7 +621,7 @@ export function createStageBackground({ field, path, pads, scale = DEFAULT_SCALE
     ctx.translate(random() * field.w, random() * field.h);
     ctx.scale(1.5, 0.8);
     ctx.globalAlpha = 0.16 + random() * 0.14;
-    fillShape(ctx, lumpyPath(random, 16 + random() * 26, 9, 0.22), random() < 0.5 ? '#2f5f52' : '#142b2d');
+    fillShape(ctx, lumpyPath(random, 16 + random() * 26, 9, 0.22), look.spots[random() < 0.5 ? 0 : 1]);
     ctx.restore();
   }
 
@@ -556,16 +631,16 @@ export function createStageBackground({ field, path, pads, scale = DEFAULT_SCALE
   road.lineTo(path[path.length - 1].x, path[path.length - 1].y);
   ctx.save();
   ctx.translate(0, 3);
-  strokeShape(ctx, road, COLOR.pathDark, PATH_WIDTH + 7);
+  strokeShape(ctx, road, look.dark, PATH_WIDTH + 7);
   ctx.restore();
-  strokeShape(ctx, road, COLOR.pathLight, PATH_WIDTH + 2);
-  strokeShape(ctx, road, darker(COLOR.path, 0.22), PATH_WIDTH - 1.5);
+  strokeShape(ctx, road, look.rim, PATH_WIDTH + 2);
+  strokeShape(ctx, road, darker(look.path, 0.22), PATH_WIDTH - 1.5);
   ctx.save();
   ctx.translate(0, 2);
-  strokeShape(ctx, road, COLOR.path, PATH_WIDTH - 6);
+  strokeShape(ctx, road, look.path, PATH_WIDTH - 6);
   ctx.restore();
   ctx.globalAlpha = 0.28;
-  strokeShape(ctx, road, lighter(COLOR.path, 0.2), PATH_WIDTH - 24);
+  strokeShape(ctx, road, lighter(look.path, 0.2), PATH_WIDTH - 24);
   ctx.globalAlpha = 1;
   for (let i = 0; i < 900; i++) {
     const x = random() * field.w;
@@ -573,7 +648,7 @@ export function createStageBackground({ field, path, pads, scale = DEFAULT_SCALE
     if (distanceToPath(path, x, y) > PATH_WIDTH / 2 - 5) continue;
     const size = 0.7 + random() * 1.7;
     ctx.globalAlpha = 0.5;
-    fillShape(ctx, ellipsePath(x, y, size * 1.3, size), random() < 0.5 ? '#46382f' : '#806a58');
+    fillShape(ctx, ellipsePath(x, y, size * 1.3, size), look.grit[random() < 0.5 ? 0 : 1]);
   }
   ctx.globalAlpha = 1;
 
@@ -586,7 +661,7 @@ export function createStageBackground({ field, path, pads, scale = DEFAULT_SCALE
     if (distanceToPath(path, x, y) < PATH_WIDTH / 2 + DECORATION_PATH_GAP + room) continue;
     if (pads.some((pad) => Math.hypot(pad.x - x, pad.y - y) < DECORATION_PAD_GAP + room)) continue;
     if (spots.some((spot) => Math.hypot(spot.x - x, spot.y - y) < 12)) continue;
-    spots.push({ x, y, draw: kind < BUSH_SHARE ? drawBush : kind < 0.62 ? drawGrass : kind < 0.8 ? drawStone : drawFlower });
+    spots.push({ x, y, draw: kind < BUSH_SHARE ? look.big : kind < 0.62 ? look.small : kind < 0.8 ? look.pebble : look.extra });
   }
   spots.sort((a, b) => a.y - b.y);
   for (const spot of spots) {
@@ -901,12 +976,12 @@ function createEffectSprites(scale, field) {
 
 // ---- 公開する入口 ----
 
-export function createSprites({ field, path, pads, scale = DEFAULT_SCALE }) {
+export function createSprites({ field, path, pads, scene, scale = DEFAULT_SCALE }) {
   const levels = Array.from({ length: TOWER_LEVELS }, (_, i) => i + 1);
   const turrets = levels.map((level) => makeSprite(scale, 25, 25, (ctx) => drawTurret(ctx, level)));
   const bases = levels.map((level) => makeSprite(scale, 30, 30, (ctx) => drawTowerBase(ctx, level)));
   return {
-    background: createStageBackground({ field, path, pads, scale }),
+    background: createStageBackground({ field, path, pads, scene, scale }),
     monsters: createMonsterSprites(scale),
     shadow: glowSprite(scale, 16, [[0, 'rgba(6,6,18,0.6)'], [0.65, 'rgba(6,6,18,0.5)'], [1, 'rgba(6,6,18,0)']]),
     padReady: makeSprite(scale, 28, 28, (ctx) => drawEmptyPad(ctx, true)),
