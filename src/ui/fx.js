@@ -98,10 +98,14 @@ const RECOIL_FRAMES = 9;
 const RECOIL_REACH = 3;
 const GLEAM_FRAMES = 18;
 const REFUSE_FRAMES = 22;
+const GAIN_FRAMES = 60;
+const GAIN_RISE = 14;
+const GAIN_TOP = 14;
 const FORT_JOLT_FRAMES = 14;
 
 
 const BANNER_FONT = `900 32px ${UI_FONT}`;
+const GAIN_FONT = `900 15px ${UI_FONT}`;
 
 // ---- 状態 ----
 
@@ -143,6 +147,8 @@ export function createFx({ sprites, field, pads, slots, seed = 1, calm = false, 
     recoilLeft: new Int16Array(pads.length),
     gleamLeft: new Int16Array(pads.length),
     refuseLeft: new Int16Array(pads.length),
+    gainLeft: new Int16Array(pads.length),
+    gainTexts: pads.map(() => ''),
     fortJolt: 0,
     gone: new Uint8Array(slots),
     finale: { active: false, won: false, x: 0, y: 0, age: 0, path: null, monsters: null },
@@ -192,6 +198,7 @@ export function fxStats(fx) {
   return {
     particles: fx.particleCount,
     combo: fx.comboLeft > 0 ? fx.combo : 0,
+    gains: fx.gainTexts.filter((_, pad) => fx.gainLeft[pad] > 0),
     crowds: fx.crowds.filter(({ left }) => left > 0).map(({ kills }) => kills),
     swept: fx.gone.reduce((sum, gone) => sum + gone, 0),
     corpses: fx.corpseCount,
@@ -532,7 +539,9 @@ function landTower(fx, pad) {
   addSparks(fx, x, y, 8, 3, 1);
 }
 
-export function upgradeTower(fx, pad) {
+export function upgradeTower(fx, pad, text) {
+  fx.gainTexts[pad] = text;
+  fx.gainLeft[pad] = GAIN_FRAMES;
   const { x, y } = fx.pads[pad];
   fx.gleamLeft[pad] = GLEAM_FRAMES;
   addGlow(fx, fx.sprites.effects.glowGold, x, y, 58, 20, 1);
@@ -745,6 +754,7 @@ export function advanceFx(fx) {
   countDown(fx.recoilLeft);
   countDown(fx.gleamLeft);
   countDown(fx.refuseLeft);
+  countDown(fx.gainLeft);
   if (fx.fortJolt > 0) fx.fortJolt--;
   if (fx.comboLeft > 0) fx.comboLeft--;
   if (fx.comboPop > 0) fx.comboPop--;
@@ -1033,7 +1043,29 @@ function drawCombo(ctx, fx) {
   drawSprite(ctx, comboLabels[heat], fx.field.w - COMBO_X - COMBO_LABEL_HALF, COMBO_Y + COMBO_LABEL_GAP);
 }
 
+// 強化した設置物の上に、何倍になったかを浮かべる
+function drawGains(ctx, fx) {
+  for (const [pad, { x, y }] of fx.pads.entries()) {
+    const left = fx.gainLeft[pad];
+    if (left === 0) continue;
+    ctx.save();
+    ctx.globalAlpha = Math.min(1, left / 12);
+    ctx.font = GAIN_FONT;
+    ctx.textAlign = 'center';
+    ctx.textBaseline = 'middle';
+    ctx.lineJoin = 'round';
+    ctx.lineWidth = 4;
+    const top = Math.max(GAIN_TOP, y - 34 - GAIN_RISE * (1 - left / GAIN_FRAMES));
+    ctx.strokeStyle = '#15121f';
+    ctx.strokeText(fx.gainTexts[pad], x, top);
+    ctx.fillStyle = '#ffd76a';
+    ctx.fillText(fx.gainTexts[pad], x, top);
+    ctx.restore();
+  }
+}
+
 export function drawFxScreen(ctx, fx) {
+  drawGains(ctx, fx);
   drawCrowds(ctx, fx);
   drawCombo(ctx, fx);
   const { field, banner } = fx;

@@ -5,6 +5,7 @@ import {
 } from './fx.js';
 import { flavorExplosion, showAddedBlast, showUnlockEvent } from './fx-unlocks.js';
 import { TURRET_LIFT } from './sprites.js';
+import { upgradeText } from './totals.js';
 
 const MUZZLE_REACH = 20;
 
@@ -67,7 +68,7 @@ export function showEvents(fx, run, events) {
         dropTower(fx, event.pad);
         break;
       case 'upgrade':
-        upgradeTower(fx, event.pad);
+        upgradeTower(fx, event.pad, upgradeText(run, run.towers[event.pad]));
         break;
       case 'denied':
         refuseTap(fx, event.pad);

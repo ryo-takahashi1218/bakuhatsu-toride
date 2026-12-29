@@ -1,4 +1,6 @@
 // 買ったぶんを合わせた効き目を、節の説明と同じ文で書く
+import { TOWERS } from '../sim/data.js';
+import { BOOST } from '../sim/endless.js';
 import { TOP, amountAt, doubling } from '../sim/research.js';
 import { formatAmount } from './number.js';
 
@@ -31,4 +33,17 @@ export function totalText(item, level) {
   // 「6 回に 1 回、弾が 1 発多く」のように同じ数が 2 つある文では、後ろが効き目
   const at = effect.lastIndexOf(String(step));
   return effect.slice(0, at) + show(total) + effect.slice(at + String(step).length);
+}
+
+// 1 秒に出す威力。弾の数が増える種類は、買った節の分の弾も数える
+function firepower({ damage, interval, tubes, shots }, { effects, perks }) {
+  const bullets = tubes ? tubes + effects.extraTubes + perks.salvo : shots ? shots + effects.extraTubes : 1;
+  return (damage * bullets) / interval;
+}
+
+// 強化した直後の設置物が、強化の前の何倍になったか
+export function upgradeText(run, { type, level, extra }) {
+  const { levels } = TOWERS[type];
+  const gain = extra > 0 ? BOOST.damage : firepower(levels[level - 1], run) / firepower(levels[level - 2], run);
+  return `威力 ${times(Math.round(gain * 100) / 100)}`;
 }
