@@ -45,7 +45,7 @@ button {
   padding: var(--safe-top) var(--safe-right) var(--safe-bottom) var(--safe-left);
 }
 #title-screen { justify-content: center; gap: 12px; text-align: center; }
-#title-screen p { margin: 0 16px; line-height: 1.7; }
+#title-screen p { margin: 0 16px; line-height: 1.7; word-break: keep-all; }
 h1, h2 { margin: 0; color: var(--accent); font-size: 2.5rem; }
 #title-art { height: min(34vh, 250px, (100vw - 24px) * 0.6); aspect-ratio: 360 / 216; }
 .toggles { display: flex; flex-wrap: wrap; justify-content: center; gap: 8px 12px; }
@@ -340,6 +340,11 @@ button:disabled { cursor: default; }
 }
 
 @media (orientation: landscape) and (max-height: 500px) {
+  /* 高さを全部盤面に使えるように、上の表示を左の列に縦に並べる */
+  #run-screen { grid-template-columns: 124px minmax(0, 1fr) auto; grid-template-rows: minmax(0, 1fr); }
+  #hud { grid-column: 1; flex-direction: column; justify-content: flex-start; align-items: flex-start; gap: 10px; padding: 8px 0 0 12px; }
+  #pause-open { order: -1; min-width: 48px; border: 2px solid #3a4a55; }
+  #tray { grid-column: 3; grid-row: 1; }
   #result-art { display: none; }
   #result-panel h2 { grid-column: 1 / -1; font-size: 1.5rem; }
   #unlock-news { margin: 0; padding: 2px 10px; }
