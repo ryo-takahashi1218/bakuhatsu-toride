@@ -44,7 +44,11 @@ button {
   align-items: center;
   padding: var(--safe-top) var(--safe-right) var(--safe-bottom) var(--safe-left);
 }
-#title-screen { justify-content: center; gap: 12px; text-align: center; }
+#title-screen { justify-content: center; gap: 12px; text-align: center; isolation: isolate; }
+#title-scene { position: absolute; inset: 0; z-index: -1; width: 100%; height: 100%; object-fit: cover; opacity: 0.4; }
+#title-progress { line-height: 1.7; }
+#title-progress b { display: block; }
+#title-progress span { color: var(--accent); }
 #title-screen p { margin: 0 16px; line-height: 1.7; word-break: keep-all; }
 h1, h2 { margin: 0; color: var(--accent); font-size: 2.5rem; }
 #title-art { height: min(34vh, 250px, (100vw - 24px) * 0.6); aspect-ratio: 360 / 216; }
@@ -205,6 +209,7 @@ dialog.sheet { width: min(420px, calc(100vw - 24px)); height: min(560px, calc(10
 
 @media (orientation: landscape) {
   #title-screen { gap: 8px; }
+  #title-progress b { display: inline; margin-right: 12px; }
   .base-body { max-width: 820px; grid-template-areas: "cores research" "stages research"; grid-template-columns: repeat(2, minmax(0, 1fr)); grid-template-rows: auto minmax(0, 1fr); column-gap: 16px; }
   .stages { align-self: end; }
   .with-result .base-body { grid-template-areas: "result cores" "result research" "stages research"; grid-template-rows: auto minmax(0, 1fr) auto; }

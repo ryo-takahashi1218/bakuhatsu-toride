@@ -1,8 +1,7 @@
-import { FIELD, LIMITS, MONSTERS, STAGES, TICKS_PER_SECOND, TOWERS } from '../sim/data.js';
+import { FIELD, LIMITS, MONSTERS, stageOf, TICKS_PER_SECOND, TOWERS } from '../sim/data.js';
 import { GOAL_SCALE, goalOf, hordeOf } from '../sim/endless.js';
 import { createRun, earningsOf, giveUp, padAction, resultOf, step } from '../sim/run.js';
 import { createBaseScreen } from './base.js';
-import { drawTitleArt } from './art.js';
 import { createCardsView } from './cards-view.js';
 import { createExtra } from './fx-unlocks.js';
 import { advanceFx, createFx, fxStats, gamePace, setCalm, takeCoinArrivals, trailMissile } from './fx.js';
@@ -10,7 +9,7 @@ import { createRenderer } from './render.js';
 import { adopt, watchSprites } from './recover.js';
 import { createGuide } from './guide.js';
 import { createPause } from './pause.js';
-import { buyableUnlocks, recordResult } from './progress.js';
+import { buyableUnlocks, lastOpenStage, recordResult } from './progress.js';
 import { formatAmount } from './number.js';
 import { addRecords } from './records.js';
 import { loadSave, replaceSave, SAVE_KEY, writeSave } from './save.js';
@@ -20,6 +19,7 @@ import { createSound } from './sound.js';
 import { clearPriceTags, createSprites, createStageBackground } from './sprites.js';
 import { createCardIcons } from './sprites-cards.js';
 import { createUnlockSprites } from './sprites-unlocks.js';
+import { createTitle } from './title.js';
 import { createTray } from './tray.js';
 import { createEarnings } from './wallet.js';
 
@@ -42,10 +42,13 @@ const NO_TAP = { tapPad: -1 };
 
 const testId = (id) => document.querySelector(`[data-testid="${id}"]`);
 const canvas = document.getElementById('field');
-const sprites = createSprites({ field: FIELD, path: STAGES[0].path, pads: STAGES[0].pads });
+const save = loadSave();
+const persist = () => writeSave(save);
+const mapOf = () => save.records?.runs ?? 0;
+let backgroundStage = stageOf(lastOpenStage(save), mapOf());
+const sprites = createSprites({ field: FIELD, path: backgroundStage.path, pads: backgroundStage.pads, scene: backgroundStage.scene });
 sprites.unlocks = createUnlockSprites();
 sprites.cards = createCardIcons();
-let backgroundStage = STAGES[0];
 
 // 背景は大きいので、今のステージの 1 枚だけを持つ
 function backgroundOf(stage) {
@@ -72,8 +75,6 @@ const requestedSpeed = numberParam('speed');
 const speed = requestedSpeed > 0 ? requestedSpeed : 1;
 const calmParam = params.get('calm') === '1';
 const reducedMotion = matchMedia('(prefers-reduced-motion: reduce)');
-const save = loadSave();
-const persist = () => writeSave(save);
 const isCalm = () => calmParam || save.calm || reducedMotion.matches;
 const sound = createSound({ isEnabled: () => !save.muted });
 const earnings = createEarnings(document.getElementById('earnings'), sprites);
@@ -324,7 +325,7 @@ function redraw() {
 
 function startRun(stageIndex, from) {
   const seed = fixedSeed ?? Math.floor(Math.random() * SEED_RANGE);
-  game.run = createRun(stageIndex, seed, save.research, { cards: save.played, from, goal: goalOf(save.best), map: save.records?.runs ?? 0 });
+  game.run = createRun(stageIndex, seed, save.research, { cards: save.played, from, goal: goalOf(save.best), map: mapOf() });
   const { stage } = game.run;
   sprites.background = backgroundOf(stage);
   fx = createFx({
@@ -415,7 +416,11 @@ canvas.addEventListener('pointerdown', (event) => {
   const pad = padAt(event.clientX, event.clientY);
   if (pad >= 0 && guide.accepts(pad)) taps.push({ pad, buildType: tray.selected() });
 });
-testId('start').addEventListener('click', () => (save.played ? showBase('base', null) : startRun(0)));
+testId('start').addEventListener('click', () => {
+  title.leave();
+  if (save.played) showBase('base', null);
+  else startRun(0);
+});
 for (const button of calmButtons) {
   button.addEventListener('click', () => {
     save.calm = !save.calm;
@@ -447,12 +452,13 @@ window.addEventListener('storage', ({ key }) => {
   replaceSave(save, loadSave());
   showCalm();
   showSound();
+  title.refresh();
   if (game.screen === 'base' || game.screen === 'result') base.refresh();
 });
 showCalm();
 showSound();
 createUpdates({ save, persist });
-drawTitleArt(document.getElementById('title-art'), sprites);
+const title = createTitle({ save, sprites });
 
 // 絵だけを作り直す。防衛の進みと保存には触らない
 function rebakeSprites() {
