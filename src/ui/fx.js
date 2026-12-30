@@ -159,6 +159,7 @@ export function createFx({ sprites, field, pads, slots, seed = 1, calm = false, 
     combo: 0,
     comboLeft: 0,
     comboPop: 0,
+    comboBest: 0,
     shakeLeft: 0,
     sinceShake: SHAKE_GAP,
     shake: { x: 0, y: 0 },
@@ -572,6 +573,7 @@ export function shatterIce(fx, x, y) {
 export function countKill(fx) {
   fx.combo = fx.comboLeft > 0 ? fx.combo + 1 : 1;
   fx.comboLeft = COMBO_FRAMES;
+  fx.comboBest = Math.max(fx.comboBest, fx.combo);
   if (!COMBO_MILESTONES.includes(fx.combo)) return;
   fx.comboPop = COMBO_POP_FRAMES;
   addSparkles(fx, fx.field.w - 36, COMBO_Y, 10 + 5 * heatOf(COMBO_MILESTONES, fx.combo), 36);

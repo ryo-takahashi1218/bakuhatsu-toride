@@ -1,5 +1,6 @@
 import { STAGES } from '../sim/data.js';
 import { recordFromOld } from '../sim/endless.js';
+import { normalizeRecords } from './records.js';
 import { RESEARCH, TOP, maxLevel } from '../sim/research.js';
 
 export const SAVE_KEY = 'monster-td-save-v1';
@@ -22,6 +23,8 @@ function bestOf(data) {
 }
 
 export function normalizeSave(data) {
+  const records = normalizeRecords(data?.records);
+  const starsSeen = countOf(data?.starsSeen, Number.MAX_SAFE_INTEGER);
   const best = bestOf(data);
   return {
     guides: {
@@ -44,6 +47,9 @@ export function normalizeSave(data) {
     played: data?.played === true,
     calm: data?.calm === true,
     ...(data?.muted === true && { muted: true }),
+    // 積み上がる記録と、記録の窓を開いたときの星の数
+    ...(Object.keys(records).length > 0 && { records }),
+    ...(starsSeen > 0 && { starsSeen }),
     // アップデート情報を開いた、いちばん新しい版
     ...(typeof data?.seen === 'string' && /^\d+\.\d+\.\d+$/.test(data.seen) && { seen: data.seen }),
   };
@@ -73,5 +79,7 @@ export function replaceSave(save, { guides, ...rest }) {
   delete save.endlessRule;
   delete save.start;
   delete save.seen;
+  delete save.records;
+  delete save.starsSeen;
   Object.assign(save, rest);
 }

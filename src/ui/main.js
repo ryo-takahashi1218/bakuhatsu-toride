@@ -12,6 +12,7 @@ import { createGuide } from './guide.js';
 import { createPause } from './pause.js';
 import { buyableUnlocks, recordResult } from './progress.js';
 import { formatAmount } from './number.js';
+import { addRecords } from './records.js';
 import { loadSave, replaceSave, SAVE_KEY, writeSave } from './save.js';
 import { showEvents } from './show-events.js';
 import { createUpdates } from './updates.js';
@@ -289,6 +290,7 @@ function settle(run, quit = false) {
   const { best } = save;
   const result = resultOf(run);
   recordResult(save, { ...result, quit });
+  addRecords(save, { killed: run.killed, combo: fx.comboBest });
   finished = { ...result, record: save.best > best, news: buyableUnlocks(save).filter((item) => !before.includes(item)) };
   persist();
 }

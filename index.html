@@ -19,7 +19,7 @@
       <button type="button" class="updates-open" data-testid="title-updates">アップデート情報<span class="new" hidden>NEW</span></button>
     </div>
     <span id="version" data-testid="version"></span>
-    <dialog id="updates" aria-label="アップデート情報">
+    <dialog id="updates" class="sheet" aria-label="アップデート情報">
       <h2>アップデート情報</h2>
       <ul id="update-list"></ul>
       <button type="button" class="primary" data-testid="updates-close">とじる</button>
@@ -78,6 +78,7 @@
       </div>
       <div class="cores-row">
         <h3>スキルツリー</h3>
+        <button type="button" id="records-open" data-testid="records-open">記録<small></small><span class="new" hidden>NEW</span></button>
         <button type="button" class="calm-toggle" data-testid="base-calm"></button>
         <div id="wallets"></div>
       </div>
@@ -106,6 +107,11 @@
     </div>
     <button type="button" id="sortie" class="primary" data-testid="sortie"></button>
     <div id="pop" data-testid="pop" role="status" hidden></div>
+    <dialog id="records" class="sheet" aria-label="記録">
+      <h2>記録</h2>
+      <ul id="record-list"></ul>
+      <button type="button" class="primary" data-testid="records-close">とじる</button>
+    </dialog>
   </section>
 </body>
 </html>

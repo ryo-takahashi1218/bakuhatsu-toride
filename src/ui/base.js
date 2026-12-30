@@ -3,6 +3,7 @@ import { GOAL_SCALE, START_STEP, deepStart, deepestOf, goalOf } from '../sim/end
 import { drawFoe, drawResultArt, iconCanvas } from './art.js';
 import { formatAmount } from './number.js';
 import { lastOpenStage } from './progress.js';
+import { createRecords } from './records.js';
 import { createResearchTree, element } from './research-tree.js';
 import { currencyIcon } from './wallet.js';
 
@@ -53,6 +54,7 @@ export function createBaseScreen({ sprites, save, persist, onSortie, onSound }) 
   let unlockTimer = 0;
   let popTimer = 0;
   const pop = testId('pop');
+  const records = createRecords({ save, persist });
   const news = testId('unlock-news');
 
   const tree = createResearchTree({
@@ -130,6 +132,7 @@ export function createBaseScreen({ sprites, save, persist, onSortie, onSound }) 
   function render() {
     for (const { id, amount } of wallets) amount.textContent = formatAmount(save[id]);
     tree.render();
+    records.refresh();
     const open = lastOpenStage(save);
     stageButtons.forEach(({ button, note }, index) => {
       const opened = index === ENDLESS_INDEX && save.best > 0 ? `最高${save.best}` : '挑戦';
