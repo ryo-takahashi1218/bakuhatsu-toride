@@ -2,12 +2,12 @@
 import { boostOf } from './endless.js';
 import { onChain, onFell } from './triggers.js';
 import { bounceShell, onCrit, onKill, onLand } from './procs.js';
-import { CARD_FALLS, CRUMBLE, ENDLESS, FIELD, LIMITS, MONSTERS, STAGES, TOWERS } from './data.js';
+import { CARD_FALLS, CRUMBLE, FIELD, LIMITS, MONSTERS, TOWERS } from './data.js';
 
-export const ROUTES = [...STAGES, ENDLESS].map(({ path }) => {
+export function routeOf({ path }) {
   const lengths = path.slice(1).map((to, i) => Math.hypot(to.x - path[i].x, to.y - path[i].y));
   return { path, lengths, total: lengths.reduce((sum, length) => sum + length, 0) };
-});
+}
 const CHILD_SPACING = 12;
 const KNOCK_DISTANCE = 14;
 const KNOCK_TICKS = 8;
@@ -81,7 +81,7 @@ export function leadOf(run, m, ticks, ticksPerSecond) {
   const dragged = until(m.dragTicks);
   const lost = m.slow * slowed + m.drag * dragged - m.slow * m.drag * Math.min(slowed, dragged);
   lead.progress = m.progress + (average * run.stage.speedRate * (moving - lost)) / ticksPerSecond;
-  place(ROUTES[run.stageIndex], lead);
+  place(run.route, lead);
   return lead;
 }
 

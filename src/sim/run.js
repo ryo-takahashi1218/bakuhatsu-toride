@@ -14,7 +14,7 @@ import {
   stageOf,
 } from './data.js';
 import { createPerks, drawOffer, takeCard } from './cards.js';
-import { ROUTES, end, explodeChains, landFalls, place } from './combat.js';
+import { end, explodeChains, landFalls, place, routeOf } from './combat.js';
 import { BOOST, GOAL_SCALE, groupsOf, hpScaleOf, leakOf, payOf, startCoinsOf, startRush } from './endless.js';
 import { createProcs, updateProcs } from './procs.js';
 import { createTriggers, onLeak, onThaw, onWaveStart, standUp, updateTriggers } from './triggers.js';
@@ -37,7 +37,7 @@ const METEOR_CORES = 5;
 const ENDLESS_CARD_WAVES = [...CARD_AFTER_WAVES, 10, 14, 18];
 
 export function createRun(stageIndex, seed, research = {}, options = {}) {
-  const stage = stageOf(stageIndex);
+  const stage = stageOf(stageIndex, options.map);
   const from = stage.endless ? options.from ?? 0 : 0;
   const effects = researchEffects(research);
   const hp = FORT.hp + effects.extraHp;
@@ -45,6 +45,7 @@ export function createRun(stageIndex, seed, research = {}, options = {}) {
     tick: 0,
     stageIndex,
     stage,
+    route: routeOf(stage),
     effects,
     coins: stage.startCoins + effects.extraCoins + startCoinsOf(from, effects),
     coinsEarned: 0,
@@ -222,7 +223,7 @@ export function spawnMonster(run, kind, progress = 0, fromSlot = -1, wave = run.
   m.knockRest = 0;
   m.frostRest = 0;
   m.markTicks = 0;
-  place(ROUTES[run.stageIndex], m);
+  place(run.route, m);
   const event = { type: 'spawn', slot, kind, x: m.x, y: m.y };
   if (fromSlot >= 0) event.fromSlot = fromSlot;
   run.events.push(event);
@@ -317,7 +318,7 @@ function spawnChildren(run) {
 }
 
 function moveMonsters(run) {
-  const route = ROUTES[run.stageIndex];
+  const route = run.route;
   run.crowd = 0;
   for (let slot = 0; slot < run.monsters.length; slot++) {
     const m = run.monsters[slot];

@@ -296,7 +296,9 @@ for (const stage of STAGES) {
 
 // 無限モード。最後のステージと同じ地図で、負けるまで続く。番号は最後のステージの次
 export const ENDLESS = { ...STAGES.at(-1), name: '終わらない火口', scene: 'abyss', endless: true, coreRate: STAGES.at(-1).coreRate / 3 };
-export const stageOf = (index) => STAGES[index] ?? ENDLESS;
+// 無限モードの地形。硬さと並びは同じで、道と台座だけがステージの順に変わる
+export const ENDLESS_MAPS = STAGES.map(({ path, pads, scene }, index) => (index === STAGES.length - 1 ? ENDLESS : { ...ENDLESS, path, pads, scene }));
+export const stageOf = (index, map = STAGES.length - 1) => STAGES[index] ?? ENDLESS_MAPS[map % ENDLESS_MAPS.length];
 
 export const CURRENCIES = [
   { id: 'cores', name: 'コア', how: '攻撃を当てる' },

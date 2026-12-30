@@ -321,7 +321,7 @@ function redraw() {
 
 function startRun(stageIndex, from) {
   const seed = fixedSeed ?? Math.floor(Math.random() * SEED_RANGE);
-  game.run = createRun(stageIndex, seed, save.research, { cards: save.played, from, goal: goalOf(save.best) });
+  game.run = createRun(stageIndex, seed, save.research, { cards: save.played, from, goal: goalOf(save.best), map: save.records?.runs ?? 0 });
   const { stage } = game.run;
   sprites.background = backgroundOf(stage);
   fx = createFx({

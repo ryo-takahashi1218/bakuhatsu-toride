@@ -1,5 +1,5 @@
 import { AIM_MIN_Y, BOLT_JUMP_RANGE, LIMITS, MINE_CLOSE_SPACING, MINE_SPACING, MINE_TIGHT_SPACING, MINE_TRIGGER, MONSTERS, TICKS_PER_SECOND, TOWERS } from './data.js';
-import { ROUTES, addFall, blast, densest, hurt, leadOf, place, remaining } from './combat.js';
+import { addFall, blast, densest, hurt, leadOf, place, remaining } from './combat.js';
 import {
   endBolt, floatBall, forkBolt, hopMine, onBoltHit, onFrostFire, onLand, onScatterHit, ringOfFire, scatterShards, tripleShell,
 } from './procs.js';
@@ -51,7 +51,7 @@ const STICK_EVERY = 4;
 const BIG_SHELL = { every: 5, scale: 1.5 };
 
 function aim(run, x, y, range) {
-  const route = ROUTES[run.stageIndex];
+  const route = run.route;
   const targets = run.targets;
   targets.length = 0;
   for (let slot = 0; slot < run.monsters.length; slot++) {
@@ -346,7 +346,7 @@ export function dropMines(run, progress, count) {
   const spot = { x: 0, y: 0, progress: 0, lane: 0, dirX: 0, dirY: 0 };
   for (let i = 0; i < count; i++) {
     spot.progress = Math.max(0, progress - (run.nodeRng() * AIR_MINE_SPREAD));
-    place(ROUTES[run.stageIndex], spot);
+    place(run.route, spot);
     if (spot.y >= AIM_MIN_Y) putMine(run, spot, pad, true);
   }
 }
@@ -360,7 +360,7 @@ function freeSpot(run, tower, spacing, pad = -1) {
 // 地雷を置ける道の上の点を、入口に近い順に並べる
 export function mineSpots(run, pad, level) {
   const { x, y } = run.stage.pads[pad];
-  const { path, lengths } = ROUTES[run.stageIndex];
+  const { path, lengths } = run.route;
   const range = TOWERS.mine.levels[level - 1].range * run.effects.of.mine.range;
   let start = 0;
   const spots = [];

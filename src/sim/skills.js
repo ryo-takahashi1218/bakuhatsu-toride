@@ -3,7 +3,7 @@ import { skillScaleOf } from './endless.js';
 import { addBlast, followMeteor, stopAll } from './procs.js';
 import { dropMines } from './towers.js';
 import { growSpikes, noteSkill, pullTo } from './triggers.js';
-import { ROUTES, addFall, densest, fill, hurt, leadOf, place } from './combat.js';
+import { addFall, densest, fill, hurt, leadOf, place } from './combat.js';
 
 const GUN = { count: 12, r: 16, step: 22, gap: 3 };
 const WIND_TICKS = 3 * TICKS_PER_SECOND;
@@ -19,7 +19,7 @@ const SECOND_WAVE_TICKS = 5 * TICKS_PER_SECOND;
 const USE = {
   airstrike(run, targets) {
     if (run.falls.every((fall) => fall.alive)) return false;
-    const route = ROUTES[run.stageIndex];
+    const route = run.route;
     let front = 0;
     for (const slot of targets) front = Math.max(front, run.monsters[slot].progress);
     const { count, spacing, firstTicks, gapTicks, damage, blast } = SKILLS.airstrike;

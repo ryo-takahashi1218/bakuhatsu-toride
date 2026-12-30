@@ -1,6 +1,6 @@
 // 節が足す爆発・残り火・雪。敵を押さず、ほかの節も起こさない（誘爆だけは起きる）
 import { AIM_MIN_Y, FORT, LIMITS, TICKS_PER_SECOND } from './data.js';
-import { ROUTES, blast, chill, dragDown, hurt, leadOf, place } from './combat.js';
+import { blast, chill, dragDown, hurt, leadOf, place } from './combat.js';
 import { burstShrapnel } from './towers.js';
 import { burnTrail, drop, pushBack, shardRain, stormCloud } from './triggers.js';
 
@@ -233,7 +233,7 @@ export function forkBolt(run, pad, first, damage, taken, targets = FORK_TARGETS,
 
 const onRoad = (run, progress) => {
   const { lead } = run;
-  const route = ROUTES[run.stageIndex];
+  const route = run.route;
   lead.lane = 0;
   lead.progress = Math.max(0, Math.min(route.total, progress));
   place(route, lead);

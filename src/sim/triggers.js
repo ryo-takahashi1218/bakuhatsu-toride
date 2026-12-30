@@ -1,6 +1,6 @@
 // 節のうち、倒した数・ウェーブ・砦に着かれたとき・決まった秒ごとに起きるもの
 import { AIM_MIN_Y, FORT, SKILLS, TICKS_PER_SECOND, TOWERS } from './data.js';
-import { ROUTES, blast, chill, dragDown, densest, fill, hurt, place } from './combat.js';
+import { blast, chill, dragDown, densest, fill, hurt, place } from './combat.js';
 import { skillScaleOf } from './endless.js';
 import { addBlast, addOne, floatStorm } from './procs.js';
 import { flyTo, fireLine, frontOf, nearest } from './towers.js';
@@ -45,7 +45,7 @@ function shove(run, m, distance) {
   if (allowed <= 0) return;
   m.shoved += allowed;
   m.progress = Math.max(0, m.progress + Math.sign(distance) * allowed);
-  place(ROUTES[run.stageIndex], m);
+  place(run.route, m);
 }
 
 // 道に沿って、(x, y) へ集める
@@ -162,7 +162,7 @@ function moveOrbs(run) {
     const { lead } = run;
     lead.lane = 0;
     lead.progress = orb.progress;
-    place(ROUTES[run.stageIndex], lead);
+    place(run.route, lead);
     orb.x = lead.x;
     orb.y = lead.y;
     for (let slot = 0; slot < run.monsters.length && !run.ended; slot++) {
