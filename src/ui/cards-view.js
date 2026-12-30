@@ -1,5 +1,6 @@
 // 防衛中のカードの選択と、選んだカードの並び
 import { drawIcon, iconCanvas } from './art.js';
+import { keepUnits } from './number.js';
 
 // 連打していた指で、そのまま選ばないための時間
 const CARD_LOCK_MS = 500;
@@ -26,7 +27,7 @@ export function createCardsView({ overlay, list, takenRoot, sprites, onPick }) {
       const name = document.createElement('b');
       name.textContent = card.name;
       const effect = document.createElement('span');
-      effect.textContent = card.gold ? `金のカード（効果 2 倍）：${card.effect}` : card.effect;
+      effect.textContent = keepUnits(card.gold ? `金のカード（効果 2 倍）：${card.effect}` : card.effect);
       button.append(icon, name, effect);
       button.addEventListener('click', () => onPick(index));
       offered.set(card.id, card);

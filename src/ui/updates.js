@@ -1,4 +1,5 @@
 // タイトルのバージョンと、アップデート情報の窓
+import { keepUnits } from './number.js';
 import { RELEASES, VERSION } from './releases.js';
 import { element } from './research-tree.js';
 
@@ -17,7 +18,7 @@ export function createUpdates({ save, persist }) {
     head.textContent = `Ver. ${version}`;
     element('time', '', head).textContent = date.replaceAll('-', '/');
     const lines = element('ul', '', item);
-    for (const change of changes) element('li', '', lines).textContent = change;
+    for (const change of changes) element('li', '', lines).textContent = keepUnits(change);
   }
 
   open.addEventListener('click', () => {

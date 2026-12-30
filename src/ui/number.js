@@ -28,3 +28,6 @@ function format(value, round) {
 // 持ち分は切り捨て、値段は切り上げて、足りないのに買えるように見せない
 export const formatAmount = (value) => format(value, Math.floor);
 export const formatPrice = (value) => format(value, Math.ceil);
+
+// 数と単位の間で行が折れないようにする
+export const keepUnits = (text) => text.replace(/(\d) (?=[^\x00-\x7f])/g, '$1\u00a0');
