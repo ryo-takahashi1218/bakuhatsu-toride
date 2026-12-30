@@ -1,5 +1,5 @@
-import { FIELD, LIMITS, STAGES, TICKS_PER_SECOND, TOWERS } from '../sim/data.js';
-import { GOAL_SCALE, goalOf } from '../sim/endless.js';
+import { FIELD, LIMITS, MONSTERS, STAGES, TICKS_PER_SECOND, TOWERS } from '../sim/data.js';
+import { GOAL_SCALE, goalOf, hordeOf } from '../sim/endless.js';
 import { createRun, earningsOf, giveUp, padAction, resultOf, step } from '../sim/run.js';
 import { createBaseScreen } from './base.js';
 import { drawTitleArt } from './art.js';
@@ -197,12 +197,13 @@ function showGoal() {
   announce(`ウェーブ ${game.run.goal} 到達！\nもらえる量 ${GOAL_SCALE} 倍`);
 }
 
-function announce(text) {
+function announce(text, warn = false) {
   hideRecord();
+  recordBanner.classList.toggle('warn', warn);
   recordBanner.textContent = text;
   recordBanner.hidden = false;
   recordTimer = setTimeout(hideRecord, RECORD_MS);
-  sound.events([{ type: 'record' }]);
+  if (!warn) sound.events([{ type: 'record' }]);
 }
 
 // 下の帯の絵だけでは何の設置物か分からないので、選んだときに名前と得意なことを出す
@@ -234,6 +235,8 @@ function updateHud() {
   if (shown.wave !== wave) {
     shown.wave = wave;
     hudWave.textContent = waves === Infinity ? wave + 1 : `${wave + 1}/${waves}`;
+    const horde = hordeOf(game.run, wave);
+    if (horde) announce(`${MONSTERS[horde].trait}の\n大群！`, true);
     if (waves === Infinity && save.best > 0 && wave + 1 > save.best) showRecord();
     if (wave + 1 >= game.run.goal) showGoal();
   }

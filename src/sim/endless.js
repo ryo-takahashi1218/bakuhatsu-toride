@@ -25,12 +25,24 @@ export const BOOST = { damage: 1.25, cost: 1.5 };
 
 const over = ({ stage }, wave) => Math.max(0, wave - stage.waves.length + 1);
 
+// 並びを使い切ったあとは 5 ウェーブに 1 回、1 種類が大群で来る。体力の合計は、ふつうのウェーブと同じくらい
+const HORDE = { every: 5, at: 3 };
+const HORDES = [
+  [{ kind: 'shuba', count: 230, span: 9, delay: 0 }, { kind: 'tokoru', count: 100, span: 8, delay: 1 }],
+  [{ kind: 'ganko', count: 100, span: 9, delay: 0 }, { kind: 'tokoru', count: 150, span: 8, delay: 0 }],
+  [{ kind: 'pukaru', count: 260, span: 9, delay: 0 }, { kind: 'tokoru', count: 100, span: 8, delay: 1 }],
+  [{ kind: 'barara', count: 90, span: 9, delay: 0 }, { kind: 'tokoru', count: 100, span: 8, delay: 0 }],
+];
+const hordeAt = ({ stage }, wave) => (stage.endless && wave >= stage.waves.length && (wave + 1) % HORDE.every === HORDE.at
+  ? HORDES[Math.floor(wave / HORDE.every) % HORDES.length] : null);
+export const hordeOf = (run, wave) => hordeAt(run, wave)?.[0].kind ?? null;
+
 // 並びを使い切ったら、後ろの LOOP 個を、数を増やしながらくり返す
 export function groupsOf(run, wave) {
   const { waves } = run.stage;
   if (wave < waves.length) return waves[wave];
   const scale = Math.min(CROWD_MAX, 1 + CROWD_STEP * over(run, wave));
-  return waves[waves.length - LOOP + ((wave - waves.length) % LOOP)].map((group) => ({ ...group, count: Math.round(group.count * scale) }));
+  return (hordeAt(run, wave) ?? waves[waves.length - LOOP + ((wave - waves.length) % LOOP)]).map((group) => ({ ...group, count: Math.round(group.count * scale) }));
 }
 
 export function hpScaleOf(run, wave) {

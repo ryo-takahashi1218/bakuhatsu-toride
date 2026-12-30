@@ -307,6 +307,7 @@ dialog.sheet { width: min(420px, calc(100vw - 24px)); height: min(560px, calc(10
 .taken { width: 26px; height: 26px; }
 #record { position: absolute; top: 42%; left: 0; right: 0; margin: 0; font-size: 1.75rem; font-weight: bold; line-height: 1.3; text-align: center; color: #ffe14d; text-shadow: 0 0 4px #15121f, 0 0 4px #15121f, 0 3px 0 #15121f; white-space: pre; pointer-events: none; animation: pop-in 2.4s ease-out both; }
 #record[hidden] { display: none; }
+#record.warn { color: #ff8a5c; }
 #hud .new-record { color: #ffe14d; }
 #tower-tip { position: absolute; bottom: 6px; left: 50%; transform: translateX(-50%); width: max-content; max-width: calc(100% - 16px); margin: 0; padding: 6px 12px; border: 2px solid var(--accent); border-radius: 10px; background: #221a3f; font-size: 0.875rem; line-height: 1.35; text-align: center; text-wrap: balance; pointer-events: none; }
 #tower-tip[hidden] { display: none; }
