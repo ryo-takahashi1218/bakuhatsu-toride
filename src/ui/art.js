@@ -48,6 +48,12 @@ export function drawTitleArt(canvas, sprites) {
   }
 }
 
+export function drawFoe(canvas, sprites, kind) {
+  canvas.repaint = () => drawFoe(canvas, sprites, kind);
+  const ctx = prepare(canvas);
+  monster(ctx, sprites, kind, Number(canvas.dataset.w) / 2, Number(canvas.dataset.h) / 2 + 1, 0.95);
+}
+
 export function drawResultArt(canvas, sprites, won) {
   canvas.repaint = () => drawResultArt(canvas, sprites, won);
   const ctx = prepare(canvas);

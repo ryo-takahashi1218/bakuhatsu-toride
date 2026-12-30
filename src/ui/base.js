@@ -1,6 +1,6 @@
-import { CURRENCIES, STAGES, stageOf } from '../sim/data.js';
+import { CURRENCIES, MONSTERS, STAGES, mainFoeOf, stageOf } from '../sim/data.js';
 import { GOAL_SCALE, START_STEP, deepStart, deepestOf, goalOf } from '../sim/endless.js';
-import { drawResultArt, iconCanvas } from './art.js';
+import { drawFoe, drawResultArt, iconCanvas } from './art.js';
 import { formatAmount } from './number.js';
 import { lastOpenStage } from './progress.js';
 import { createResearchTree, element } from './research-tree.js';
@@ -41,6 +41,7 @@ export function createBaseScreen({ sprites, save, persist, onSortie, onSound }) 
     return { id, amount };
   });
   const stageName = testId('stage-name');
+  const foe = testId('stage-foe');
   const sortie = document.getElementById('sortie');
   const calm = testId('base-calm');
   let result = null;
@@ -141,6 +142,7 @@ export function createBaseScreen({ sprites, save, persist, onSortie, onSound }) 
     const deepest = deepestOf(save);
     startWave.hidden = !endless || deepest === 0;
     stageName.hidden = !startWave.hidden;
+    showFoe(endless ? null : mainFoeOf(stageOf(selected)));
     from = Math.max(0, Math.min(deepest, from));
     startLabel.textContent = `ウェーブ ${from + 1} から`;
     goalLabel.textContent = `${goalOf(save.best)} に届くと、もらえる量 ${GOAL_SCALE} 倍`;
@@ -149,6 +151,14 @@ export function createBaseScreen({ sprites, save, persist, onSortie, onSound }) 
     sortie.textContent = sortieLabel();
     sortie.disabled = locked;
     calm.disabled = locked;
+  }
+
+  function showFoe(kind) {
+    foe.hidden = kind === null;
+    if (foe.hidden || foe.dataset.kind === kind) return;
+    foe.dataset.kind = kind;
+    drawFoe(foe.querySelector('canvas'), sprites, kind);
+    foe.querySelector('span').textContent = `${MONSTERS[kind].trait}が多い`;
   }
 
   function lock(value) {

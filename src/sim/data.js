@@ -31,11 +31,11 @@ export const PADS = [
 // speed は px/秒。resist は押し戻しを打ち消す割合
 export const MONSTERS = {
   tokoru: { name: 'トコル', r: 7, hp: 10, speed: 112, coins: 30, leak: 1, resist: 0 },
-  ganko: { name: 'ガンコ', r: 10, hp: 45, speed: 80, coins: 70, leak: 2, resist: 0.7, armored: true },
-  pukaru: { name: 'プカル', r: 7, hp: 14, speed: 280, coins: 40, leak: 1, resist: 0 },
-  barara: { name: 'バララ', r: 9, hp: 24, speed: 100, coins: 60, leak: 2, resist: 0.3, splitInto: 'chibirara', splitCount: 3 },
+  ganko: { name: 'ガンコ', trait: '固い敵', r: 10, hp: 45, speed: 80, coins: 70, leak: 2, resist: 0.7, armored: true },
+  pukaru: { name: 'プカル', trait: '速い敵', r: 7, hp: 14, speed: 280, coins: 40, leak: 1, resist: 0 },
+  barara: { name: 'バララ', trait: '分かれる敵', r: 9, hp: 24, speed: 100, coins: 60, leak: 2, resist: 0.3, splitInto: 'chibirara', splitCount: 3 },
   chibirara: { name: 'チビララ', r: 5, hp: 8, speed: 132, coins: 10, leak: 1, resist: 0 },
-  shuba: { name: 'シュバ', r: 6, hp: 16, speed: 298, coins: 50, leak: 1, resist: 0.2, chargeTicks: 60, dashTicks: 42 },
+  shuba: { name: 'シュバ', trait: '急に走る敵', r: 6, hp: 16, speed: 298, coins: 50, leak: 1, resist: 0.2, chargeTicks: 60, dashTicks: 42 },
 };
 
 // levels[0].cost は、その種類の最初の値段。並びは解放の順
@@ -274,6 +274,19 @@ export const LIMITS = { monsters: CROWD, missiles: 64, chains: Math.ceil(CROWD /
 
 const bodies = ({ kind, count }) => count * (1 + (MONSTERS[kind].splitCount ?? 0));
 export const totalOf = (stage) => stage.waves.flat().reduce((sum, item) => sum + bodies(item), 0);
+// そのステージで目立って多い種類。どこにでもいるトコルは数えない
+const FOE_SHARE = 0.1;
+export function mainFoeOf(stage) {
+  const counts = {};
+  let total = 0;
+  for (const { kind, count } of stage.waves.flat()) {
+    total += count;
+    if (kind !== 'tokoru') counts[kind] = (counts[kind] ?? 0) + count;
+  }
+  const [kind, count] = Object.entries(counts).sort((a, b) => b[1] - a[1])[0];
+  return count >= total * FOE_SHARE ? kind : null;
+}
+
 // 1 体の重み。数が増えても、1 回の防衛でもらえるコインとスキルの回数を変えない
 const WORTH_TOTAL = 340;
 for (const stage of STAGES) {
