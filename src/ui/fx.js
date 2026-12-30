@@ -101,6 +101,8 @@ const REFUSE_FRAMES = 22;
 const GAIN_FRAMES = 60;
 const GAIN_RISE = 14;
 const GAIN_TOP = 14;
+const REACH_FRAMES = 90;
+const REACH_FADE = 20;
 const FORT_JOLT_FRAMES = 14;
 
 
@@ -149,6 +151,8 @@ export function createFx({ sprites, field, pads, slots, seed = 1, calm = false, 
     refuseLeft: new Int16Array(pads.length),
     gainLeft: new Int16Array(pads.length),
     gainTexts: pads.map(() => ''),
+    reachLeft: new Int16Array(pads.length),
+    reach: new Float32Array(pads.length),
     fortJolt: 0,
     gone: new Uint8Array(slots),
     finale: { active: false, won: false, x: 0, y: 0, age: 0, path: null, monsters: null },
@@ -198,6 +202,7 @@ export function fxStats(fx) {
   return {
     particles: fx.particleCount,
     combo: fx.comboLeft > 0 ? fx.combo : 0,
+    reach: Array.from(fx.reach).map((radius, pad) => (fx.reachLeft[pad] > 0 ? radius : 0)),
     gains: fx.gainTexts.filter((_, pad) => fx.gainLeft[pad] > 0),
     crowds: fx.crowds.filter(({ left }) => left > 0).map(({ kills }) => kills),
     swept: fx.gone.reduce((sum, gone) => sum + gone, 0),
@@ -550,6 +555,11 @@ export function upgradeTower(fx, pad, text) {
   addSparkles(fx, x, y - 6, 8, 42);
 }
 
+export function showReach(fx, pad, radius) {
+  fx.reach[pad] = radius;
+  fx.reachLeft[pad] = REACH_FRAMES;
+}
+
 export function refuseTap(fx, pad) {
   fx.refuseLeft[pad] = REFUSE_FRAMES;
 }
@@ -755,6 +765,7 @@ export function advanceFx(fx) {
   countDown(fx.gleamLeft);
   countDown(fx.refuseLeft);
   countDown(fx.gainLeft);
+  countDown(fx.reachLeft);
   if (fx.fortJolt > 0) fx.fortJolt--;
   if (fx.comboLeft > 0) fx.comboLeft--;
   if (fx.comboPop > 0) fx.comboPop--;
@@ -1041,6 +1052,25 @@ function drawCombo(ctx, fx) {
   const { comboLabels } = fx.sprites;
   drawCount(ctx, fx, fx.combo, fx.field.w - COMBO_X, COMBO_Y, size, heat);
   drawSprite(ctx, comboLabels[heat], fx.field.w - COMBO_X - COMBO_LABEL_HALF, COMBO_Y + COMBO_LABEL_GAP);
+}
+
+// 攻撃が届く範囲。敵と設置物を隠さないように、地面に薄く敷く
+export function drawReach(ctx, fx) {
+  for (const [pad, { x, y }] of fx.pads.entries()) {
+    const left = fx.reachLeft[pad];
+    if (left === 0) continue;
+    const alpha = Math.min(1, left / REACH_FADE);
+    ctx.beginPath();
+    ctx.arc(x, y, fx.reach[pad], 0, TAU);
+    ctx.globalAlpha = 0.07 * alpha;
+    ctx.fillStyle = '#ffe9a8';
+    ctx.fill();
+    ctx.globalAlpha = 0.6 * alpha;
+    ctx.strokeStyle = '#ffe9a8';
+    ctx.lineWidth = 1.5;
+    ctx.stroke();
+  }
+  ctx.globalAlpha = 1;
 }
 
 // 強化した設置物の上に、何倍になったかを浮かべる

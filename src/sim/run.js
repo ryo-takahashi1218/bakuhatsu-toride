@@ -146,6 +146,9 @@ export function step(run, input) {
   return run.events;
 }
 
+// 台座に、その種類の level 段目があるときに攻撃が届く半径
+export const reachOf = (run, type, level) => TOWERS[type].levels[level - 1].range * run.effects.of[type].range;
+
 // 途中でやめたときも、負けと同じく、そこまでの分を持ち帰る
 export function giveUp(run) {
   if (!run.ended) end(run, false);

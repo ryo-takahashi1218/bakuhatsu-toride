@@ -1,7 +1,7 @@
 import { FIELD, FORT, STAGES } from '../sim/data.js';
 import { padAction } from '../sim/run.js';
 import {
-  drawFxAir, drawFxGround, drawFxScreen, drawFxShadows, drawJoltedFort, drawMonsterShadows, drawMonsters, drawPad,
+  drawFxAir, drawFxGround, drawFxScreen, drawFxShadows, drawJoltedFort, drawMonsterShadows, drawMonsters, drawPad, drawReach,
   drawTower, shakeOf,
 } from './fx.js';
 import { drawExtraAir, drawExtraGround } from './fx-unlocks.js';
@@ -63,6 +63,7 @@ export function createRenderer(canvas, sprites) {
     drawBackground(ctx, sprites);
     drawFxGround(ctx, fx);
     drawExtraGround(ctx, fx, run);
+    drawReach(ctx, fx);
     drawEmptyPads(fx, run, spotPad);
     drawJoltedFort(ctx, fx, FORT.x, FORT.y, run.fort.hp, run.fort.maxHp);
     drawMonsterShadows(ctx, fx, run.monsters);

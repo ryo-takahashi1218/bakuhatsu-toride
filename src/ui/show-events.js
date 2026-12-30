@@ -1,6 +1,7 @@
 import { FORT, LIMITS } from '../sim/data.js';
+import { reachOf } from '../sim/run.js';
 import {
-  beginBlast, blowAway, breachFort, countKill, dropCoins, dropTower, endBlasts, explode, flinch, forgetSlot, launch, refuseTap, shatterIce, showBanner, startFinale,
+  beginBlast, blowAway, breachFort, countKill, dropCoins, dropTower, endBlasts, explode, flinch, forgetSlot, launch, refuseTap, shatterIce, showBanner, showReach, startFinale,
   splitOut, upgradeTower,
 } from './fx.js';
 import { flavorExplosion, showAddedBlast, showUnlockEvent } from './fx-unlocks.js';
@@ -13,6 +14,11 @@ const MUZZLE_REACH = 20;
 const fellX = new Float32Array(LIMITS.monsters);
 const fellY = new Float32Array(LIMITS.monsters);
 const lastKill = { x: 0, y: 0 };
+
+function showTowerReach(fx, run, pad) {
+  const { type, level } = run.towers[pad];
+  showReach(fx, pad, reachOf(run, type, level));
+}
 
 export function showEvents(fx, run, events) {
   for (let i = 0; i < events.length; i++) {
@@ -66,9 +72,11 @@ export function showEvents(fx, run, events) {
         break;
       case 'build':
         dropTower(fx, event.pad);
+        showTowerReach(fx, run, event.pad);
         break;
       case 'upgrade':
         upgradeTower(fx, event.pad, upgradeText(run, run.towers[event.pad]));
+        showTowerReach(fx, run, event.pad);
         break;
       case 'denied':
         refuseTap(fx, event.pad);
